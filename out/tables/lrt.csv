@@ -1,0 +1,5 @@
+variável,modelo,papel,n_A,n_B,Ȳ_A,Ȳ_B,Ȳ (A∪B),plug-in (k ou σ²),W (fórmula),W = −2 log Λ (via logL),χ²₁ crítico,p-valor,decisão
+Throughput de download (Mbps),Gamma (k comum),principal,325,254,591.5666661,737.4857722,655.5795382,5.647894662,39.41674754,39.41674754,3.841458821,3.42e-10,rejeita H0
+Throughput de upload (Mbps),Gamma (k comum),complemento,325,254,291.9694014,846.6090211,535.2828097,3.633829369,585.4302988,585.4302988,3.841458821,< 1e-16,rejeita H0
+RTT de download (ms),Normal (sigma2 conhecida),principal,325,254,13.42821538,30.78799606,21.0437323,1068.349544,40.21736502,40.21736502,3.841458821,2.27e-10,rejeita H0
+RTT de upload (ms),Normal (sigma2 conhecida),complemento,325,254,15.40700308,5.103948819,10.88718307,9.254572251,1635.362886,1635.362886,3.841458821,< 1e-16,rejeita H0

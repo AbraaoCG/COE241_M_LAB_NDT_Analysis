@@ -1,0 +1,8 @@
+servidor,n,RTT down mediana (ms),grupo
+server01,536,11,perto
+server02,574,11,perto
+server03,544,11,perto
+server04,578,118.387,longe
+server05,545,118.946,longe
+server06,561,118.838,longe
+server07,3744,9,perto
