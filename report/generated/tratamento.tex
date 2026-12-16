@@ -1,0 +1,17 @@
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+cliente & grupo de servidores & $n$ & \shortstack{$n$ por\\servidor} & \shortstack{RTT down\\mediana (ms)} & \shortstack{RTT down\\média (ms)} & \shortstack{thr. down\\mediana (Mbps)} & \shortstack{thr. down\\média (Mbps)} & \shortstack{perda\\média (\%)} \\
+\midrule
+client13 & perto (01/02/03) & 149 & 45--56 & 8 & 9.532 & 597.5 & 596.4 & 5.975 \\
+client13 & longe (04/05/06) & 170 & 55--59 & 10.49 & 10.48 & 597.2 & 596.3 & 5.708 \\
+client13 & server07 & 325 & 325 & 14 & 13.43 & 594.2 & 591.6 & 4.849 \\
+client13 & todos & 644 & 45--325 & 11.93 & 11.75 & 596.1 & 593.9 & 5.336 \\
+\midrule
+client01 & perto (01/02/03) & 120 & 37--43 & 11 & 11.14 & 906.2 & 876.3 & 1.041 \\
+client01 & longe (04/05/06) & 102 & 26--39 & 119.0 & 119.7 & 174.2 & 167.5 & 0.3785 \\
+client01 & server07 & 254 & 254 & 5.463 & 30.79 & 901.8 & 737.5 & 0.3383 \\
+client01 & todos & 476 & 26--254 & 11 & 44.90 & 892.8 & 650.3 & 0.5241 \\
+\bottomrule
+\end{tabular}

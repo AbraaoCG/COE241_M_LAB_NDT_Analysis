@@ -73,7 +73,9 @@ def plot_eda(series, figs, clients):
         fig.suptitle(f"Histograma — {label}")
         save(fig, figs, f"eda_hist__{var}.png")
 
-    fig, axes = plt.subplots(1, len(VARS), figsize=(18, 4))
+    fig, axes = plt.subplots(2, 3, figsize=(11, 7))
+    axes = axes.ravel()
+    axes[-1].axis("off")
     for ax, (var, (label, unit)) in zip(axes, VARS.items()):
         box = read_csv(os.path.join(series, "eda", f"box__{var}.csv"))
         fl = read_csv(os.path.join(series, "eda", f"box_fliers__{var}.csv"))
@@ -148,7 +150,7 @@ def group_label(group, members):
 
 def plot_treatment(series, figs, clients):
     """Mesmo cliente em grupos de servidores diferentes: justifica fixar o servidor."""
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
     width = len(clients) + 1
     for ax, var in zip(axes, ["rtt_dl", "dl_throughput"]):
         label, unit = VARS[var]
@@ -187,10 +189,16 @@ def plot_mle(series, figs, clients):
             label, unit = VARS[var]
             pdf = read_csv(os.path.join(series, "mle", f"pdf__{c}__{var}.csv"))
             models = [k for k in pdf if k != "x"]
-            fig, axes = plt.subplots(1, 1 + len(models), figsize=(4.4 * (1 + len(models)), 3.8))
-            bars(axes[0], read_csv(os.path.join(series, "eda", f"hist__{c}__{var}.csv")), "grey", "dados")
+            fig, axes = plt.subplots(2, 2, figsize=(10, 7.6))
+            axes = axes.ravel()
+            hist = read_csv(os.path.join(series, "eda", f"hist__{c}__{var}.csv"))
+            bars(axes[0], hist, "grey", "dados")
             for mname, color in zip(models, COLORS):
                 axes[0].plot(pdf["x"], pdf[mname], color=color, lw=1.6, label=mname)
+            # Densidades com forma < 1 (ex.: Gamma k = 0.62) divergem em 0; limita o eixo pelo histograma.
+            hmax = max(hist["density"])
+            pmax = max(max(v for v in pdf[m] if not math.isnan(v)) for m in models)
+            axes[0].set_ylim(0, 1.1 * max(hmax, min(pmax, 3 * hmax)))
             axes[0].set_xlabel(f"{label} ({unit})")
             axes[0].set_ylabel("densidade")
             axes[0].legend(fontsize=8)
@@ -210,7 +218,7 @@ def plot_mle(series, figs, clients):
 
         pmf = read_csv(os.path.join(series, "mle", f"pmf__{c}__loss.csv"))
         models = [k for k in pmf if k not in ("left", "right", "count", "density")]
-        fig, axes = plt.subplots(1, 1 + len(models), figsize=(4.4 * (1 + len(models)), 3.8))
+        fig, axes = plt.subplots(1, 1 + len(models), figsize=(11, 3.7))
         bars(axes[0], pmf, "grey", "dados")
         centers = [(l + r) / 2 for l, r in zip(pmf["left"], pmf["right"])]
         for mname, color in zip(models, COLORS):
@@ -236,7 +244,9 @@ def plot_mle(series, figs, clients):
 # ------------------------------------------------------------------ 3.3 Bayes
 def plot_bayes(series, figs, clients):
     for c in clients:
-        fig, axes = plt.subplots(1, 5, figsize=(22, 3.8))
+        fig, axes = plt.subplots(2, 3, figsize=(12, 7))
+        axes = axes.ravel()
+        axes[-1].axis("off")
         for ax, var in zip(axes, ["rtt_dl", "rtt_ul", "dl_throughput", "ul_throughput", "loss"]):
             label, unit = VARS[var]
             if var == "loss":

@@ -19,3 +19,4 @@ O que **não** delegamos: a escolha final dos modelos, dos clientes e das priore
 |---|---|---|
 | 2026-12-16 | Leitura do enunciado; `Decisoes.md` D01–D26 | Aprovou D03–D26; ajustou D25 e respondeu às perguntas da seção 0 |
 | 2026-12-16 | Implementação C++ e testes; figuras; evidência dos dados (seção 2.1) | (a preencher: revisão do código, confirmação de D12/D13) |
+| 2026-12-16 | Relatório inicial em LaTeX, comparação com o enunciado, lista de ressalvas | (a preencher: revisão do texto — ver R5 em `Docs/ComparacaoEnunciado.md`) |

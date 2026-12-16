@@ -4,6 +4,7 @@
 #   make run     roda o pipeline completo (tabelas e séries em out/)
 #   make plots   desenha as figuras a partir de out/series (cria o .venv na 1a vez)
 #   make all-results  test + run + plots
+#   make report  gera as tabelas LaTeX e compila report/AbraaoGomes_NycolasSilva.pdf (requer tectonic)
 
 CXX      ?= clang++
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -pedantic
@@ -24,7 +25,7 @@ BIN      := $(BUILD)/ndt_analysis
 TEST_BIN := $(BUILD)/ndt_tests
 PY       := .venv/bin/python
 
-.PHONY: all test run plots all-results clean
+.PHONY: all test run plots all-results report clean
 
 all: $(BIN) $(TEST_BIN)
 
@@ -57,3 +58,7 @@ clean:
 	rm -rf $(BUILD)
 
 -include $(LIB_OBJ:.o=.d) $(APP_OBJ:.o=.d) $(TEST_OBJ:.o=.d)
+
+report:
+	python3 -I report/make_tables.py out/tables report/generated
+	cd report && tectonic AbraaoGomes_NycolasSilva.tex

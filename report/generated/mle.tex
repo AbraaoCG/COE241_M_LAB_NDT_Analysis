@@ -1,0 +1,37 @@
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lllrrrrr}
+\toprule
+cliente & variável & modelo & $\hat\theta_{\mathrm{MLE}}$ & $\ell(\hat\theta)$ & AIC & $\Delta$AIC & KS $D$ \\
+\midrule
+client13 & RTT down & Normal & $\mu=13.43$, $\sigma^2=54.33$ & $-$1110.34 & 2224.69 & 475.6 & 0.391 \\
+client13 & RTT down & Lognormal & $\mu_{\ln}=2.545$, $\sigma^2_{\ln}=0.07739$ & $-$872.524 & 1749.05 & 0 & 0.255 \\
+client13 & RTT down & Gamma & $k=9.754$, $\beta=0.7264$ & $-$923.774 & 1851.55 & 102.5 & 0.299 \\
+client13 & RTT up & Normal & $\mu=15.41$, $\sigma^2=15.30$ & $-$904.445 & 1812.89 & 477.9 & 0.435 \\
+client13 & RTT up & Lognormal & $\mu_{\ln}=2.723$, $\sigma^2_{\ln}=0.01517$ & $-$665.478 & 1334.96 & 0 & 0.362 \\
+client13 & RTT up & Gamma & $k=42.61$, $\beta=2.766$ & $-$737.697 & 1479.39 & 144.4 & 0.393 \\
+client13 & Thr. down & Gamma & $k=179.1$, $\beta=0.3027$ & $-$1691.95 & 3387.90 & 1040 & 0.413 \\
+client13 & Thr. down & Lognormal & $\mu_{\ln}=6.380$, $\sigma^2_{\ln}=0.008277$ & $-$1755.59 & 3515.17 & 1167 & 0.428 \\
+client13 & Thr. down & Weibull & $k=103.3$, $\lambda=594.9$ & $-$1171.88 & 2347.75 & 0 & 0.284 \\
+client13 & Thr. up & Gamma & $k=183.1$, $\beta=0.6272$ & $-$1458.84 & 2921.67 & 433.6 & 0.315 \\
+client13 & Thr. up & Lognormal & $\mu_{\ln}=5.674$, $\sigma^2_{\ln}=0.007028$ & $-$1499.53 & 3003.05 & 515.0 & 0.332 \\
+client13 & Thr. up & Weibull & $k=36.96$, $\lambda=297.2$ & $-$1242.01 & 2488.02 & 0 & 0.289 \\
+client13 & Perda ($n_t=1000$) & Binomial & $n_t=1000$, $p=0.04849$ & $-$1504.82 & 3011.64 & 383.9 &  \\
+client13 & Perda ($n_t=1000$) & Beta-Binomial & $n_t=1000$, $a=17.51$, $b=343.6$ & $-$1311.88 & 2627.75 & 0 &  \\
+\midrule
+client01 & RTT down & Normal & $\mu=30.79$, $\sigma^2=2366$ & $-$1347.06 & 2698.12 & 619.2 & 0.422 \\
+client01 & RTT down & Lognormal & $\mu_{\ln}=2.439$, $\sigma^2_{\ln}=1.575$ & $-$1037.45 & 2078.91 & 0 & 0.249 \\
+client01 & RTT down & Gamma & $k=0.6217$, $\beta=0.02019$ & $-$1101.34 & 2206.67 & 127.8 & 0.341 \\
+client01 & RTT up & Normal & $\mu=5.104$, $\sigma^2=1.518$ & $-$413.386 & 830.771 & 230.3 & 0.248 \\
+client01 & RTT up & Lognormal & $\mu_{\ln}=1.615$, $\sigma^2_{\ln}=0.02426$ & $-$298.226 & 600.453 & 0 & 0.187 \\
+client01 & RTT up & Gamma & $k=32.78$, $\beta=6.423$ & $-$328.616 & 661.232 & 60.78 & 0.193 \\
+client01 & Thr. down & Gamma & $k=2.781$, $\beta=0.003771$ & $-$1874.46 & 3752.92 & 80.31 & 0.411 \\
+client01 & Thr. down & Lognormal & $\mu_{\ln}=6.413$, $\sigma^2_{\ln}=0.5780$ & $-$1919.65 & 3843.31 & 170.7 & 0.416 \\
+client01 & Thr. down & Weibull & $k=2.617$, $\lambda=818.4$ & $-$1834.31 & 3672.62 & 0 & 0.399 \\
+client01 & Thr. up & Gamma & $k=68.66$, $\beta=0.08110$ & $-$1534.35 & 3072.69 & 178.1 & 0.230 \\
+client01 & Thr. up & Lognormal & $\mu_{\ln}=6.734$, $\sigma^2_{\ln}=0.01670$ & $-$1551.10 & 3106.20 & 211.6 & 0.242 \\
+client01 & Thr. up & Weibull & $k=15.78$, $\lambda=879.4$ & $-$1445.28 & 2894.57 & 0 & 0.177 \\
+client01 & Perda ($n_t=1000$) & Binomial & $n_t=1000$, $p=0.003370$ & $-$2074.13 & 4150.27 & 3404 &  \\
+client01 & Perda ($n_t=1000$) & Beta-Binomial & $n_t=1000$, $a=0.08536$, $b=25.04$ & $-$371.156 & 746.313 & 0 &  \\
+\bottomrule
+\end{tabular}

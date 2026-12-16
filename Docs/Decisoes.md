@@ -386,6 +386,8 @@ Detalhes que as decisões aprovadas não fixavam. Todos são fáceis de mudar.
 | I06 | p-valor exibido como "< 1e-16" quando underflow | Abaixo disso o double não distingue |
 | I07 | KS só como medida descritiva para comparar modelos, sem p-valor | 42.4% dos RTTs de download são ms inteiros (empates), e os parâmetros foram estimados nos mesmos dados; o p-valor tabelado do KS não vale nesses casos |
 | I08 | Média a priori = média dos **outros** clientes no mesmo servidor, calculada em todo o período | Informação externa ao cliente; não usa o teste do próprio cliente |
+| I09 | Tabelas do relatório geradas por `report/make_tables.py` a partir dos CSVs do C++ | Só seleciona colunas e formata números, sem calcular estatística; evita erro de digitação |
+| I10 | PDF compilado localmente com o tectonic (`make report`); o mesmo `.tex` compila no Overleaf (D24) | O grupo pediu para gerar localmente |
 
 ## 5. Plano de execução proposto (prazo 20/12)
 
@@ -405,3 +407,4 @@ As alternativas (passo 6) vêm depois de tudo que é obrigatório, para não com
 - 2026-12-16 — Grupo aprovou D03–D26; D25 ajustada (seção de IA no final do PDF). Respondidas as perguntas da seção 0 (Parte 2 incluída, integrantes, repo público). D12 e D13 seguem ⏳ até a EDA.
 - 2026-12-16 — Pipeline implementado (C++ + figuras). Adicionada a seção 2.1 com a evidência estatística de D07, D13, D15 e D16. A EDA corrigiu a premissa de D13 (server07 também tem ~18% de testes com assinatura de "longe" em 11 clientes). D12 preenchida com client13 × client01 pelos critérios aprovados; D12 e D13 passam a 🟡 para confirmação do grupo.
 - 2026-12-16 — Grupo aprovou D12 (client13 × client01) e D13 (cliente × server07). D13 vai para o relatório como tratamento de dados decidido após a EDA, com tabela e figura por grupo de servidor.
+- 2026-12-16 — Relatório inicial gerado (`report/AbraaoGomes_NycolasSilva.pdf`, Partes 1 e 2 + seção de IA). Comparação item a item com o enunciado em `Docs/ComparacaoEnunciado.md`, com as ressalvas R1–R7. A R3 (σ² e k do treino × da Seção 3.2) aguarda decisão do grupo.

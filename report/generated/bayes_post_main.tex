@@ -1,0 +1,31 @@
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lllllrrrr}
+\toprule
+cliente & variável & modelo & prior & parâmetro & $\hat\theta_{\mathrm{MLE}}$ (treino) & $E[\theta\mid r]$ & $DP[\theta\mid r]$ & dif. (\%) \\
+\midrule
+client13 & RTT down & Normal--Normal & fraca & $\mu$ (ms) & 13.41 & 13.49 & 0.4898 & 0.581 \\
+client13 & RTT down & Normal--Normal & informativa & $\mu$ (ms) & 13.41 & 22.29 & 0.3471 & 66.2 \\
+client13 & RTT up & Normal--Normal & fraca & $\mu$ (ms) & 15.14 & 15.10 & 0.07861 & $-$0.238 \\
+client13 & RTT up & Normal--Normal & informativa & $\mu$ (ms) & 15.14 & 11.02 & 0.05570 & $-$27.2 \\
+client13 & Thr. down & Gama--Gama ($k=156.2$) & fraca & $\beta$ (1/Mbps) & 0.2639 & 0.2639 & 0.001399 & 0.00498 \\
+client13 & Thr. down & Gama--Gama ($k=156.2$) & informativa & $\beta$ (1/Mbps) & 0.2639 & 0.2654 & 0.0009969 & 0.570 \\
+client13 & Thr. up & Gama--Gama ($k=140.1$) & fraca & $\beta$ (1/Mbps) & 0.4815 & 0.4803 & 0.002687 & $-$0.260 \\
+client13 & Thr. up & Gama--Gama ($k=140.1$) & informativa & $\beta$ (1/Mbps) & 0.4815 & 0.3711 & 0.001472 & $-$22.9 \\
+client13 & Perda ($n_t=1000$) & Beta--Binomial & uniforme & $p$ & 0.04804 & 0.04805 & 0.0004489 & 0.00829 \\
+client13 & Perda ($n_t=1000$) & Beta--Binomial & fraca & $p$ & 0.04804 & 0.04789 & 0.0004472 & $-$0.314 \\
+client13 & Perda ($n_t=1000$) & Beta--Binomial & informativa & $p$ & 0.04804 & 0.03084 & 0.0002566 & $-$35.8 \\
+\midrule
+client01 & RTT down & Normal--Normal & fraca & $\mu$ (ms) & 33.75 & 33.73 & 3.874 & $-$0.0700 \\
+client01 & RTT down & Normal--Normal & informativa & $\mu$ (ms) & 33.75 & 31.65 & 2.747 & $-$6.23 \\
+client01 & RTT up & Normal--Normal & fraca & $\mu$ (ms) & 5.208 & 5.223 & 0.1080 & 0.283 \\
+client01 & RTT up & Normal--Normal & informativa & $\mu$ (ms) & 5.208 & 6.518 & 0.07660 & 25.2 \\
+client01 & Thr. down & Gama--Gama ($k=2.533$) & fraca & $\beta$ (1/Mbps) & 0.003510 & 0.003514 & 0.0001655 & 0.115 \\
+client01 & Thr. down & Gama--Gama ($k=2.533$) & informativa & $\beta$ (1/Mbps) & 0.003510 & 0.003908 & 0.0001305 & 11.3 \\
+client01 & Thr. up & Gama--Gama ($k=57.81$) & fraca & $\beta$ (1/Mbps) & 0.06865 & 0.06884 & 0.0006786 & 0.282 \\
+client01 & Thr. up & Gama--Gama ($k=57.81$) & informativa & $\beta$ (1/Mbps) & 0.06865 & 0.09159 & 0.0006402 & 33.4 \\
+client01 & Perda ($n_t=1000$) & Beta--Binomial & uniforme & $p$ & 0.003638 & 0.003644 & 0.0001432 & 0.154 \\
+client01 & Perda ($n_t=1000$) & Beta--Binomial & fraca & $p$ & 0.003638 & 0.003717 & 0.0001442 & 2.16 \\
+client01 & Perda ($n_t=1000$) & Beta--Binomial & informativa & $p$ & 0.003638 & 0.01064 & 0.0001724 & 192 \\
+\bottomrule
+\end{tabular}
