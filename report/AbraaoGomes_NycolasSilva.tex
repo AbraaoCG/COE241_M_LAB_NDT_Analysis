@@ -527,9 +527,14 @@ A EDA mostrou que a variável que mais separa os testes é o servidor (e a rota 
 \section{Parte 2 -- Teste de Hipótese}
 \label{sec:lrt}
 
-\subsection{Escolha e justificativa}
+\subsection{Escolha dos clientes e hipóteses testadas}
 
-Comparamos os mesmos dois clientes da Parte 1, \cl{13} (A) e \cl{01} (B), com os testes contra o \sv{07}. A EDA (Seção~\ref{sec:par}) mostrou que eles diferem em todas as variáveis:
+\textbf{Escolha.} Comparamos os mesmos dois clientes da Parte 1, com os testes contra o \sv{07}:
+\begin{itemize}
+\item \textbf{grupo A} = \cl{13} ($n_A = 325$ testes);
+\item \textbf{grupo B} = \cl{01} ($n_B = 254$ testes).
+\end{itemize}
+A EDA (Seção~\ref{sec:par}) mostrou que eles diferem em todas as variáveis:
 \begin{itemize}
 \item throughput mediano de download de 594.2 contra 901.8~Mbps;
 \item RTT mediano de download de 14.0 contra 5.46~ms;
@@ -537,9 +542,65 @@ Comparamos os mesmos dois clientes da Parte 1, \cl{13} (A) e \cl{01} (B), com os
 \end{itemize}
 Como o servidor é o mesmo, a diferença é atribuível ao cliente e não à mistura de servidores (Seção~\ref{sec:tratamento}). O teste principal de cada variável é o de download; o de upload entra como complemento.
 
-\subsection{LRT Gama--Gama para throughput}
+\textbf{A pergunta.} Os testes respondem: \emph{o \cl{13} e o \cl{01} têm o mesmo desempenho médio contra o \sv{07}?} Uma pergunta para o throughput e outra para o RTT.
 
-\textbf{Modelo.} $Y_{gi}\mid\beta_g\sim\mathrm{Gamma}(k,\beta_g)$, com $g\in\{A,B\}$, $i = 1,\dots,n_g$, $n = n_A+n_B$, $S_g = \sum_i y_{gi}$ e $\bar Y_g = S_g/n_g$. Testamos $H_0:\beta_A=\beta_B=\beta$ contra $H_1:\beta_A\neq\beta_B$.
+\textbf{O que é modelado.} Cada medição $i$ do cliente $g\in\{A,B\}$ é uma observação $Y_{gi}$ de uma distribuição com um parâmetro próprio do cliente (Tabela~\ref{tab:hipoteses}).
+\begin{itemize}
+\item \textbf{Parâmetro testado} ($\beta_g$ ou $\mu_g$): fixa a média de cada cliente e é o único que muda entre as hipóteses.
+ \begin{itemize}
+ \item Na Gamma, $\beta_g$ é a \emph{taxa} (rate) do cliente $g$, em 1/Mbps, e a média é $E[Y_{gi}] = k/\beta_g$.
+ \item Como $k$ é o mesmo nos dois clientes, $\beta_A = \beta_B$ equivale a $k/\beta_A = k/\beta_B$, ou seja, a médias iguais.
+ \item A taxa anda ao contrário da média: o cliente mais lento tem $\beta$ maior.
+ \end{itemize}
+\item \textbf{Parâmetro comum} ($k$ na Gamma, $\sigma^2$ na Normal): é o mesmo nos dois clientes e nas duas hipóteses, e não é testado.
+\end{itemize}
+
+\begin{table}[htbp]\centering\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lll}
+\toprule
+ & Throughput (Seção~\ref{sec:lrt-gamma}) & RTT (Seção~\ref{sec:lrt-normal}) \\
+\midrule
+modelo de cada teste & $Y_{gi}\sim\mathrm{Gamma}(k,\beta_g)$ & $Y_{gi}\sim N(\mu_g,\sigma^2)$ \\
+parâmetro de cada cliente & $\beta_g$: taxa (1/Mbps); média $k/\beta_g$ & $\mu_g$: RTT médio (ms) \\
+parâmetro comum, não testado & $k$ (forma) & $\sigma^2$ (variância) \\
+$H_0$ & $\beta_A=\beta_B=\beta$: mesmo throughput médio & $\mu_A=\mu_B=\mu$: mesmo RTT médio \\
+$H_1$ & $\beta_A\neq\beta_B$: médias diferentes & $\mu_A\neq\mu_B$: médias diferentes \\
+\midrule
+estimativa sob $H_1$ (download) & $\hat\beta_A = 5.648/591.57 = 0.00955$ & $\hat\mu_A = \bar Y_A = 13.43$ \\
+ & $\hat\beta_B = 5.648/737.49 = 0.00766$ & $\hat\mu_B = \bar Y_B = 30.79$ \\
+estimativa sob $H_0$ (download) & $\hat\beta = 5.648/655.58 = 0.00862$ & $\hat\mu = \bar Y = 21.04$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{O que cada LRT compara. A = \cl{13}, B = \cl{01}; $\hat k = 5.648$ (Seção~\ref{sec:lrt-gamma}).}
+\label{tab:hipoteses}
+\end{table}
+
+\textbf{O papel de $H_0$ e $H_1$.}
+\begin{itemize}
+\item $H_0$ é a hipótese de \emph{nenhuma diferença}: se fosse verdadeira, os 579 testes poderiam ser tratados como vindos de uma única distribuição, sem distinguir o cliente.
+\item $H_1$ é a alternativa: cada cliente tem sua própria média. O teste é bilateral ($\neq$): não diz qual cliente é maior; isso se lê nas médias $\bar Y_A$ e $\bar Y_B$.
+\item O teste não ``prova'' $H_1$. Ele mede se os dados são incompatíveis com $H_0$. Rejeitar $H_0$ significa que, se os clientes tivessem a mesma média, um resultado tão extremo quanto o observado seria muito improvável.
+\end{itemize}
+
+\textbf{Como o LRT decide.}
+\begin{enumerate}
+\item \textbf{Dois ajustes}: ajustamos o modelo duas vezes por máxima verossimilhança.
+ \begin{itemize}
+ \item Sob $H_0$, com um só parâmetro para os dois clientes ($\hat\beta$ ou $\hat\mu$).
+ \item Sob $H_1$, com um parâmetro por cliente ($\hat\beta_A$ e $\hat\beta_B$, ou $\hat\mu_A$ e $\hat\mu_B$).
+ \end{itemize}
+\item \textbf{Ganho do modelo separado}: o modelo de $H_1$ sempre explica os dados pelo menos tão bem quanto o de $H_0$, porque pode escolher $\beta_A=\beta_B$. Logo $\Lambda = L_0/L_1\le 1$, e $W = -2\log\Lambda = 2(\ell_1-\ell_0)\ge 0$ mede quanto a log-verossimilhança ganha ao separar os clientes.
+\item \textbf{O acaso também gera ganho}: mesmo com $H_0$ verdadeira, as médias amostrais de dois grupos nunca são idênticas, então $W > 0$. Pelo teorema de Wilks, sob $H_0$ vale $W\approx\chi^2_1$. O 1 é a diferença no número de parâmetros livres: 2 sob $H_1$ contra 1 sob $H_0$.
+\item \textbf{Decisão}: com $\alpha = 0.05$, rejeitamos $H_0$ se $W_{\mathrm{obs}} > \chi^2_{1,0.95} = 3.841$, valor que o acaso só ultrapassa em 5\% das amostras quando $H_0$ é verdadeira. $\alpha$ é a probabilidade de rejeitar $H_0$ sendo ela verdadeira (erro tipo I).
+\end{enumerate}
+No throughput de download, $\ell_1-\ell_0 = 19.71$ e $W_{\mathrm{obs}} = 39.42$. Separar os clientes multiplica a verossimilhança por $e^{19.71}\approx 3.6\times10^{8}$, muito além do que o acaso explicaria (Seção~\ref{sec:lrt-gamma}).
+
+\subsection{LRT Gama--Gama para throughput}
+\label{sec:lrt-gamma}
+
+\textbf{Modelo.} $Y_{gi}\mid\beta_g\sim\mathrm{Gamma}(k,\beta_g)$, com $g\in\{A,B\}$ (A = \cl{13}, B = \cl{01}), $i = 1,\dots,n_g$, $n = n_A+n_B$, $S_g = \sum_i y_{gi}$ e $\bar Y_g = S_g/n_g$. Testamos $H_0:\beta_A=\beta_B=\beta$ (mesmo throughput médio $k/\beta$) contra $H_1:\beta_A\neq\beta_B$.
 
 \textbf{1. Verossimilhança sob $H_0$.} Com uma taxa comum,
 \[
@@ -576,8 +637,9 @@ W_{\mathrm{obs}} = 2(5.648)\big[325\ln(655.58/591.57) + 254\ln(655.58/737.49)\bi
 \end{itemize}
 
 \subsection{LRT Normal--Normal para RTT}
+\label{sec:lrt-normal}
 
-\textbf{Modelo.} $Y_{gi}\mid\mu_g\sim N(\mu_g,\sigma^2)$, com $\sigma^2$ conhecida. Testamos $H_0:\mu_A=\mu_B=\mu$ contra $H_1:\mu_A\neq\mu_B$.
+\textbf{Modelo.} $Y_{gi}\mid\mu_g\sim N(\mu_g,\sigma^2)$, com $g\in\{A,B\}$ (A = \cl{13}, B = \cl{01}), $\mu_g$ o RTT médio do cliente $g$ e $\sigma^2$ conhecida e comum. Testamos $H_0:\mu_A=\mu_B=\mu$ (mesmo RTT médio) contra $H_1:\mu_A\neq\mu_B$.
 
 \textbf{1. Verossimilhança sob $H_0$.}
 \[
