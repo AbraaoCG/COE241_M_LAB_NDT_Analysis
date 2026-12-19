@@ -381,13 +381,13 @@ Beta-Binomial $(n_t,a,b)$ & Nelder--Mead em $(\ln a,\ln b)$, partindo do método
 
 \begin{center}\small
 \renewcommand{\arraystretch}{1.3}
-\begin{tabular}{@{}l>{\raggedright}p{2.2cm}>{\raggedright}p{3.6cm}>{\raggedright}p{4.0cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\begin{tabular}{@{}l>{\raggedright}p{2.1cm}>{\raggedright}p{3.5cm}>{\raggedright}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
 \toprule
  & likelihood & prior & posterior & preditiva e $E[Y_{\mathrm{novo}}\mid\text{dados}]$ \\
 \midrule
-RTT & $N(\mu,\sigma^2)$ & $\mu\sim N(m_0,\ \sigma^2/n_0)$ & $\mu_n = \frac{n_0m_0+n\bar r}{n_0+n}$, \ $\tau_n^2 = \frac{\sigma^2}{n_0+n}$ & Normal: $\mu_n$, com Var $= \sigma^2+\tau_n^2$ \\
-Throughput & $\mathrm{Gamma}(k,\beta)$ & $\beta\sim\mathrm{Gamma}(n_0k,\ n_0m_0)$ & $a_n = a_0+nk$, \ $b_n = b_0+\sum y_i$ & Beta-prime escalada: $kb_n/(a_n-1)$ \\
-Perda & $\mathrm{Bin}(n_t,p)$ & $p\sim\mathrm{Beta}(n_0n_tm_0,$ \ $n_0n_t(1-m_0))$ & $a_n = a_0+x_{\mathrm{tot}}$, \ $b_n = b_0+n_{\mathrm{tot}}-x_{\mathrm{tot}}$ & Beta-Binomial: $n_\star a_n/(a_n+b_n)$ \\
+RTT & $N(\mu,\sigma^2)$ & $\mu\sim N(\mu_0,\tau_0^2)$, \ $\mu_0 = m_0$, \ $\tau_0^2 = \sigma^2/n_0$ & $\mu_n = \frac{n_0m_0+n\bar r}{n_0+n}$, \ $\tau_n^2 = \frac{\sigma^2}{n_0+n}$ & $R_{\mathrm{novo}}\sim N(\mu_n,\ \sigma^2+\tau_n^2)$ (eq.~6); \ $E = \mu_n$ \\
+Throughput & $\mathrm{Gamma}(k,\beta)$ & $\beta\sim\mathrm{Gamma}(a_0,b_0)$, \ $a_0 = n_0k$, \ $b_0 = n_0m_0$ & $a_n = a_0+nk$, \ $b_n = b_0+\sum y_i$ & $Y_{\mathrm{novo}}/b_n\sim\mathrm{BetaPrime}(k,\ a_n)$ (eq.~23); \ $E = kb_n/(a_n-1)$ \\
+Perda & $\mathrm{Bin}(n_t,p)$ & $p\sim\mathrm{Beta}(a_0,b_0)$, \ $a_0 = n_0n_tm_0$, \ $b_0 = n_0n_t(1-m_0)$ & $a_n = a_0+x_{\mathrm{tot}}$, \ $b_n = b_0+n_{\mathrm{tot}}-x_{\mathrm{tot}}$ & $X_{\mathrm{novo}}\sim\mathrm{BetaBin}(n_\star,a_n,b_n)$ (eq.~12); \ $E = n_\star a_n/(a_n+b_n)$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -560,9 +560,14 @@ estimativa sob $H_0$ (download) & $\hat\beta = 5.648/655.58 = 0.00862$ & $\hat\m
 \subsection{LRT Gama--Gama para throughput}
 \label{sec:lrt-gamma}
 
-Modelo e hipóteses na Tabela~\ref{tab:hipoteses}. Notação: $S_g = \sum_i y_{gi}$, $\bar Y_g = S_g/n_g$, $n = n_A+n_B$, $\bar Y = (S_A+S_B)/n$, e $C = -n\ln\Gamma(k) + (k-1)\sum_{g,i}\ln y_{gi}$, que não depende das taxas.
+Modelo e hipóteses na Tabela~\ref{tab:hipoteses}. Notação: $S_g = \sum_i y_{gi}$, $\bar Y_g = S_g/n_g$, $n = n_A+n_B$ e $\bar Y = (S_A+S_B)/n$.
 
-\textbf{1--2. Verossimilhanças sob $H_0$ e $H_1$.} Zerando a derivada em cada taxa, $\hat\beta = k/\bar Y$ sob $H_0$ e $\hat\beta_g = k/\bar Y_g$ sob $H_1$:
+\textbf{1--2. Verossimilhanças sob $H_0$ e $H_1$.} Multiplicando a densidade $f(y\mid\beta_g) = \frac{\beta_g^k}{\Gamma(k)}y^{k-1}e^{-\beta_g y}$ sobre os $n$ testes, com $P = \Gamma(k)^{-n}\prod_{g,i}y_{gi}^{k-1}$, que não depende das taxas,
+\[
+L_0(\beta) = P\,\beta^{nk}e^{-\beta(S_A+S_B)},\qquad
+L_1(\beta_A,\beta_B) = P\,\beta_A^{n_Ak}e^{-\beta_AS_A}\,\beta_B^{n_Bk}e^{-\beta_BS_B}.
+\]
+Em log, com $C = \ln P = -n\ln\Gamma(k) + (k-1)\sum_{g,i}\ln y_{gi}$, e zerando a derivada em cada taxa ($\hat\beta = k/\bar Y$ sob $H_0$ e $\hat\beta_g = k/\bar Y_g$ sob $H_1$):
 \begin{align*}
 \ell_0(\beta) &= nk\ln\beta - \beta(S_A+S_B) + C, & \ell_0(\hat\beta) &= nk\ln(k/\bar Y) - nk + C,\\
 \ell_1(\beta_A,\beta_B) &= \textstyle\sum_g\big[n_gk\ln\beta_g - \beta_gS_g\big] + C, & \ell_1(\hat\beta_A,\hat\beta_B) &= \textstyle\sum_g n_gk\ln(k/\bar Y_g) - nk + C.
@@ -586,12 +591,16 @@ e rejeitamos $H_0$ (p-valor $3.4\times10^{-10}$). No upload, $W_{\mathrm{obs}} =
 Modelo e hipóteses na Tabela~\ref{tab:hipoteses}.
 
 \textbf{1--2. Verossimilhanças sob $H_0$ e $H_1$.} Com $\sigma^2$ conhecida,
+\begin{align*}
+L_0(\mu) &= (2\pi\sigma^2)^{-n/2}\exp\Big[-\frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu)^2\Big],\\
+L_1(\mu_A,\mu_B) &= (2\pi\sigma^2)^{-n/2}\exp\Big[-\frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu_g)^2\Big].
+\end{align*}
+Em log, com $c = -\frac n2\ln(2\pi\sigma^2)$,
 \[
 \ell_0(\mu) = c - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu)^2,\quad \hat\mu = \bar Y;
 \qquad
-\ell_1(\mu_A,\mu_B) = c - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu_g)^2,\quad \hat\mu_g = \bar Y_g,
+\ell_1(\mu_A,\mu_B) = c - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu_g)^2,\quad \hat\mu_g = \bar Y_g.
 \]
-com $c = -\frac n2\ln(2\pi\sigma^2)$.
 
 \textbf{3. Estatística.} Pela decomposição $\sum_i(y_{gi}-\bar Y)^2 = \sum_i(y_{gi}-\bar Y_g)^2 + n_g(\bar Y_g-\bar Y)^2$ e por $\bar Y_A-\bar Y = \frac{n_B}{n}(\bar Y_A-\bar Y_B)$ e $\bar Y_B-\bar Y = -\frac{n_A}{n}(\bar Y_A-\bar Y_B)$,
 \[

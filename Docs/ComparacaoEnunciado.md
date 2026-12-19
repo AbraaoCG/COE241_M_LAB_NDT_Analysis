@@ -1,6 +1,6 @@
 # Comparação item a item: relatório × enunciado
 
-Relatório: `report/AbraaoGomes_NycolasSilva.pdf` (versão inicial de 2026-12-16, 28 páginas).
+Relatório: `report/AbraaoGomes_NycolasSilva.pdf` (versão de 2026-12-19, com a parte algébrica enxugada, 27 páginas).
 Enunciado: `projeto_completo.pdf` (10 páginas) e o texto da atividade.
 
 **Legenda:**
@@ -51,10 +51,10 @@ Enunciado: `projeto_completo.pdf` (10 páginas) e o texto da atividade.
 | Item | Onde | Status | Observação |
 |---|---|---|---|
 | Prior para cada modelo, com hiperparâmetros justificados | Seção 4.2, "Priors"; Tabela 12 | ✅ | Fraca (n0 = 1), informativa (n0 = n) e uniforme (perda) |
-| Modelo da likelihood | Seção 4.2, "Modelos, priors e posteriors" | ✅ | |
+| Modelo da likelihood | Seção 4.2, tabela "Modelos, priors, posteriors e preditivas" | ✅ | |
 | Parâmetros da posterior | Tabelas 12 e 13 | ✅ | |
 | Divisão treino/teste (70/30) | Tabela 11 | ✅ | Divisão temporal |
-| Preditiva: equação e E[R_novo \| r] | Seção 4.2, "Preditivas" | ✅ | Normal, Beta-prime escalada, Beta-Binomial e Lognormal |
+| Preditiva: equação e E[R_novo \| r] | Seção 4.2, tabela "Modelos, priors, posteriors e preditivas" | ✅ | Normal (eq. 6), Beta-prime escalada (eq. 23) e Beta-Binomial (eq. 12) na tabela; Lognormal logo abaixo |
 | E e Var da preditiva × média e variância do teste | Tabela 14, Figuras 19–20 | ✅ | Mais o IP 95% e a cobertura |
 | E[θ \| r] × θ̂_MLE e efeito da prior | Tabela 13, "MLE × Bayes e o efeito da prior" | ✅ | |
 
@@ -87,10 +87,10 @@ Enunciado: `projeto_completo.pdf` (10 páginas) e o texto da atividade.
 | Dois LRTs: throughput e RTT | Seções 6.2 e 6.3 | ✅ | Download como principal; upload como complemento |
 | Justificar a escolha com a EDA | Seção 6.1 | ✅ | |
 | Definir H0 e H1 e o que cada parâmetro representa | Seção 6.1, Tabela 15 | ✅ | A = client13, B = client01; β_g e μ_g, parâmetro comum, lógica do LRT |
-| 6.1 itens 1–2: verossimilhança sob H0 e H1 | Seção 6.2 | ✅ | |
+| 6.1 itens 1–2: verossimilhança sob H0 e H1 | Seção 6.2, itens 1–2 | ✅ | L₀ e L₁ explícitos, depois ℓ₀ e ℓ₁ e seus máximos |
 | 6.1 item 3: "Mostre que" −2 log Λ = 2k[…] | Seção 6.2, item 3 | ✅ | Derivação completa |
 | 6.1 item 4: Ȳ_A, Ȳ_B, Ȳ, k̂, W_obs, χ²₁ crítico, decisão | Seção 6.2, item 4; Tabela 16 | ⚠️ | k̂ = MLE na amostra combinada A∪B; o enunciado não diz de qual amostra (R4) |
-| 6.2 itens 1–2 | Seção 6.3 | ✅ | |
+| 6.2 itens 1–2 | Seção 6.3, itens 1–2 | ✅ | L₀ e L₁ explícitos, depois ℓ₀ e ℓ₁ e seus máximos |
 | 6.2 item 3: "Mostre que" W = (1/σ²)(n_A n_B/n)(Ȳ_A − Ȳ_B)² | Seção 6.3, item 3 | ✅ | Derivação completa |
 | 6.2 item 4: valores, quantil crítico, decisão | Seção 6.3, item 4; Tabela 16 | ⚠️ | σ² = variância combinada dentro dos grupos (MLE sob H1) (R4) |
 | 6.3: teste, discussão e conclusão com limitações, IA + link | Seções 6, 7 e 8 | ✅ | |
@@ -113,5 +113,5 @@ Enunciado: `projeto_completo.pdf` (10 páginas) e o texto da atividade.
 | R3 | σ² e k da likelihood bayesiana vêm do **treino**; o enunciado diz "obtido na Seção 3.2" (todos os dados) | Decidir: manter (evita usar o teste na posterior) ou trocar pelo valor da 3.2 (letra do enunciado). A troca é uma linha no código |
 | R4 | No LRT, o enunciado não diz de qual amostra vêm k e σ²; usamos k por MLE em A∪B e σ² combinado dentro dos grupos | Manter e justificar (já está no texto) |
 | R5 | A Seção 8 diz que o texto "foi revisado pelo grupo" | **Só é verdade depois da revisão de vocês**: revisar antes de entregar |
-| R6 | 28 páginas, muitas de figuras e tabelas | Se houver limite de páginas, as figuras de MLE e o Apêndice podem ser reduzidos |
+| R6 | 27 páginas, muitas de figuras e tabelas | Se houver limite de páginas, as figuras de MLE e o Apêndice podem ser reduzidos |
 | R7 | No Overleaf, as figuras são lidas de `../out/figures` | Subir `report/` e `out/figures/` mantendo as pastas, ou compilar localmente com `make report` |
