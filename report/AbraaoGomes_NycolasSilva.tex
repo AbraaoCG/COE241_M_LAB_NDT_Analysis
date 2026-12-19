@@ -8,6 +8,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{adjustbox}
 \usepackage[section]{placeins}
 \usepackage[font=small,labelfont=bf]{caption}
@@ -267,30 +268,24 @@ Usamos os modelos sugeridos na Seção~4 do enunciado como principais e testamos
 
 \textbf{Dados.} Todos os testes de cada cliente contra o \sv{07}: 325 do \cl{13} e 254 do \cl{01}.
 
-\textbf{Estimadores.} Para cada modelo, $\hat\theta_{\mathrm{MLE}}$ maximiza $\ell(\theta) = \sum_i \log f(y_i\mid\theta)$:
-\begin{itemize}
-\item \textbf{Normal} $N(\mu,\sigma^2)$: $\hat\mu = \bar y$ e $\hat\sigma^2 = \frac1n\sum_i (y_i-\bar y)^2$ (divisor $n$).
-\item \textbf{Lognormal}: a Normal aplicada a $\ln y$: $\hat\mu_{\ln} = \frac1n\sum_i \ln y_i$ e $\hat\sigma^2_{\ln} = \frac1n\sum_i(\ln y_i-\hat\mu_{\ln})^2$.
-\item \textbf{Gamma} $(k,\beta)$, com $f(y) = \frac{\beta^k}{\Gamma(k)}y^{k-1}e^{-\beta y}$:
- \begin{itemize}
- \item $\ell = nk\ln\beta - n\ln\Gamma(k) + (k-1)\sum\ln y_i - \beta\sum y_i$.
- \item $\partial\ell/\partial\beta = 0$ dá $\hat\beta = \hat k/\bar y$.
- \item Substituindo, $\hat k$ resolve $\ln k - \psi(k) = \ln\bar y - \frac1n\sum\ln y_i$, com $\psi$ a digamma. Resolvemos por Newton.
- \end{itemize}
-\item \textbf{Weibull} $(k,\lambda)$, com $f(y) = \frac{k}{\lambda}(y/\lambda)^{k-1}e^{-(y/\lambda)^k}$:
- \begin{itemize}
- \item $\hat\lambda = \big(\frac1n\sum y_i^{\hat k}\big)^{1/\hat k}$.
- \item $\hat k$ resolve $\frac{\sum y_i^k\ln y_i}{\sum y_i^k} - \frac1k - \frac1n\sum\ln y_i = 0$, por Newton com salvaguarda.
- \end{itemize}
-\item \textbf{Binomial} $(n_t, p)$: $\hat p = \sum_t x_t/(n\,n_t)$.
-\item \textbf{Beta-Binomial} $(n_t, a, b)$, com $P(X=x) = \binom{n_t}{x}\frac{B(x+a,\,n_t-x+b)}{B(a,b)}$: maximizamos $\ell(a,b)$ numericamente (Nelder--Mead em $(\ln a,\ln b)$, partindo do método dos momentos).
-\end{itemize}
+\textbf{Estimadores.} Para cada modelo, $\hat\theta_{\mathrm{MLE}}$ maximiza $\ell(\theta) = \sum_i \log f(y_i\mid\theta)$. Normal, Lognormal e Binomial têm forma fechada; Gamma e Weibull reduzem a uma equação em $k$, resolvida por Newton; a Beta-Binomial é otimizada numericamente.
 
-\textbf{Como comparamos os modelos.}
-\begin{itemize}
-\item \textbf{AIC} $= 2p - 2\ell(\hat\theta)$, com $p = 2$ parâmetros em todos os modelos, exceto a Binomial ($p=1$, com $n_t$ fixo). $\Delta$AIC é a distância até o melhor modelo da mesma variável.
-\item \textbf{KS} $D = \sup_y|F_n(y)-F_{\hat\theta}(y)|$.
-\end{itemize}
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+Modelo & $\hat\theta_{\mathrm{MLE}}$ \\
+\midrule
+Normal $N(\mu,\sigma^2)$ & $\hat\mu = \bar y$, \ $\hat\sigma^2 = \frac1n\sum_i (y_i-\bar y)^2$ \\
+Lognormal & os mesmos, aplicados a $\ln y$ \\
+Gamma $(k,\beta)$ & $\hat\beta = \hat k/\bar y$, \ $\ln\hat k - \psi(\hat k) = \ln\bar y - \overline{\ln y}$ \\
+Weibull $(k,\lambda)$ & $\hat\lambda = \big(\overline{y^{\hat k}}\big)^{1/\hat k}$, \ $\frac{\sum y_i^k\ln y_i}{\sum y_i^k} - \frac1k = \overline{\ln y}$ \\
+Binomial $(n_t,p)$ & $\hat p = \sum_t x_t/(n\,n_t)$ \\
+Beta-Binomial $(n_t,a,b)$ & Nelder--Mead em $(\ln a,\ln b)$, partindo do método dos momentos \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Como comparamos os modelos.} Pelo AIC $= 2p - 2\ell(\hat\theta)$ ($p = 2$, exceto na Binomial, com $p = 1$), em que $\Delta$AIC é a distância até o melhor modelo da variável, e pela estatística KS $D = \sup_y|F_n(y)-F_{\hat\theta}(y)|$.
 
 \begin{table}[htbp]\centering
 \tab{mle}
@@ -382,35 +377,27 @@ Usamos os modelos sugeridos na Seção~4 do enunciado como principais e testamos
 \item \textbf{uniforme} Beta(1,1), só na perda: a prior não informativa clássica para proporções.
 \end{itemize}
 
-\textbf{Modelos, priors e posteriors} (fórmulas 1--25 do enunciado):
-\begin{itemize}
-\item \textbf{RTT, Normal--Normal}:
- \begin{itemize}
- \item Likelihood $r_i\mid\mu\sim N(\mu,\sigma^2)$ e prior $\mu\sim N(\mu_0,\tau_0^2)$, com $\mu_0 = m_0$ e $\tau_0^2 = \sigma^2/n_0$.
- \item Posterior $\mu\mid r\sim N(\mu_n,\tau_n^2)$, com $\tau_n^2 = (1/\tau_0^2+n/\sigma^2)^{-1}$ e $\mu_n = \tau_n^2(\mu_0/\tau_0^2 + n\bar r/\sigma^2)$.
- \item Com $\tau_0^2 = \sigma^2/n_0$, isso vira $\tau_n^2 = \sigma^2/(n_0+n)$ e $\mu_n = (n_0\mu_0 + n\bar r)/(n_0+n)$: uma média ponderada em que a prior pesa $n_0/(n_0+n)$.
- \end{itemize}
-\item \textbf{Throughput, Gama--Gama}:
- \begin{itemize}
- \item Likelihood $y_i\mid\beta\sim\mathrm{Gamma}(k,\beta)$ e prior $\beta\sim\mathrm{Gamma}(a_0,b_0)$, com $a_0 = n_0k$ e $b_0 = n_0m_0$. Assim $E[\beta] = k/m_0$, ou seja, a prior centra a média $k/\beta$ do throughput em $m_0$.
- \item Posterior: $a_n = a_0 + nk$, $b_n = b_0 + \sum y_i$, $E[\beta\mid y] = a_n/b_n$.
- \end{itemize}
-\item \textbf{Perda, Beta--Binomial}:
- \begin{itemize}
- \item Likelihood $x_t\mid p\sim\mathrm{Bin}(n_t,p)$ com $n_t = 1000$ e prior $p\sim\mathrm{Beta}(a_0,b_0)$, com $a_0 = n_0n_tm_0$ e $b_0 = n_0n_t(1-m_0)$.
- \item Posterior: $a_n = a_0 + x_{\mathrm{tot}}$, $b_n = b_0 + n_{\mathrm{tot}} - x_{\mathrm{tot}}$, com $n_{\mathrm{tot}} = n\,n_t = 227\,000$ pacotes (\cl{13}) e $177\,000$ (\cl{01}).
- \end{itemize}
-\item \textbf{Lognormal (alternativa)}: o modelo Normal--Normal aplicado a $\ln y$, com $\sigma^2_{\ln}$ fixo.
-\end{itemize}
+\textbf{Modelos, priors, posteriors e preditivas.} Usamos as fórmulas 1--25 do enunciado, com a prior escrita em termos de $(m_0, n_0)$. Na Normal--Normal, a posterior vira uma média ponderada em que a prior pesa $n_0/(n_0+n)$:
 
-\textbf{Preditivas.}
+\begin{center}\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l>{\raggedright}p{2.2cm}>{\raggedright}p{3.6cm}>{\raggedright}p{4.0cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+ & likelihood & prior & posterior & preditiva e $E[Y_{\mathrm{novo}}\mid\text{dados}]$ \\
+\midrule
+RTT & $N(\mu,\sigma^2)$ & $\mu\sim N(m_0,\ \sigma^2/n_0)$ & $\mu_n = \frac{n_0m_0+n\bar r}{n_0+n}$, \ $\tau_n^2 = \frac{\sigma^2}{n_0+n}$ & Normal: $\mu_n$, com Var $= \sigma^2+\tau_n^2$ \\
+Throughput & $\mathrm{Gamma}(k,\beta)$ & $\beta\sim\mathrm{Gamma}(n_0k,\ n_0m_0)$ & $a_n = a_0+nk$, \ $b_n = b_0+\sum y_i$ & Beta-prime escalada: $kb_n/(a_n-1)$ \\
+Perda & $\mathrm{Bin}(n_t,p)$ & $p\sim\mathrm{Beta}(n_0n_tm_0,$ \ $n_0n_t(1-m_0))$ & $a_n = a_0+x_{\mathrm{tot}}$, \ $b_n = b_0+n_{\mathrm{tot}}-x_{\mathrm{tot}}$ & Beta-Binomial: $n_\star a_n/(a_n+b_n)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \begin{itemize}
-\item \textbf{Normal}: $R_{\mathrm{novo}}\mid r\sim N(\mu_n,\sigma^2+\tau_n^2)$, com $E[R_{\mathrm{novo}}\mid r] = \mu_n$.
-\item \textbf{Gamma}: Beta-prime escalada (eq.~23), com $E[Y_{\mathrm{novo}}\mid y] = kb_n/(a_n-1)$ e $\mathrm{Var} = k(k+a_n-1)b_n^2/[(a_n-1)^2(a_n-2)]$.
-\item \textbf{Perda}: Beta-Binomial($n_\star, a_n, b_n$) com $n_\star = n_t = 1000$ (eq.~12--14), com $E[X_{\mathrm{novo}}\mid D] = n_\star a_n/(a_n+b_n)$.
-\item \textbf{Lognormal}: $\ln Y_{\mathrm{novo}}\mid y\sim N(\mu_n, s^2)$ com $s^2 = \sigma^2_{\ln}+\tau_n^2$, o que dá $E[Y_{\mathrm{novo}}] = e^{\mu_n+s^2/2}$ e $\mathrm{Var} = (e^{s^2}-1)e^{2\mu_n+s^2}$.
+\item \textbf{Perda}: $n_t = n_\star = 1000$, o que dá $n_{\mathrm{tot}} = 227\,000$ pacotes no treino do \cl{13} e $177\,000$ no do \cl{01}.
+\item \textbf{Variâncias preditivas}: eq.~14 (perda) e eq.~25 (throughput) do enunciado.
+\item \textbf{Lognormal (alternativa)}: a Normal--Normal aplicada a $\ln y$, com $\sigma^2_{\ln}$ fixo. Com $s^2 = \sigma^2_{\ln}+\tau_n^2$, vale $E[Y_{\mathrm{novo}}] = e^{\mu_n+s^2/2}$.
+\item \textbf{IP 95\%}: quantis 2.5\% e 97.5\% da preditiva; a cobertura é a fração dos dados de teste dentro dele.
 \end{itemize}
-O intervalo preditivo de 95\% (IP 95\%) usa os quantis 2.5\% e 97.5\% da preditiva. A cobertura é a fração dos dados de teste dentro dele.
 
 \begin{table}[htbp]\centering
 \tab{bayes_hyper}
@@ -544,16 +531,7 @@ Como o servidor é o mesmo, a diferença é atribuível ao cliente e não à mis
 
 \textbf{A pergunta.} Os testes respondem: \emph{o \cl{13} e o \cl{01} têm o mesmo desempenho médio contra o \sv{07}?} Uma pergunta para o throughput e outra para o RTT.
 
-\textbf{O que é modelado.} Cada medição $i$ do cliente $g\in\{A,B\}$ é uma observação $Y_{gi}$ de uma distribuição com um parâmetro próprio do cliente (Tabela~\ref{tab:hipoteses}).
-\begin{itemize}
-\item \textbf{Parâmetro testado} ($\beta_g$ ou $\mu_g$): fixa a média de cada cliente e é o único que muda entre as hipóteses.
- \begin{itemize}
- \item Na Gamma, $\beta_g$ é a \emph{taxa} (rate) do cliente $g$, em 1/Mbps, e a média é $E[Y_{gi}] = k/\beta_g$.
- \item Como $k$ é o mesmo nos dois clientes, $\beta_A = \beta_B$ equivale a $k/\beta_A = k/\beta_B$, ou seja, a médias iguais.
- \item A taxa anda ao contrário da média: o cliente mais lento tem $\beta$ maior.
- \end{itemize}
-\item \textbf{Parâmetro comum} ($k$ na Gamma, $\sigma^2$ na Normal): é o mesmo nos dois clientes e nas duas hipóteses, e não é testado.
-\end{itemize}
+\textbf{O que é modelado.} Cada medição $Y_{gi}$ do cliente $g\in\{A,B\}$ tem um parâmetro próprio do cliente, que fixa sua média e é o único testado, e um parâmetro comum aos dois, que não é testado (Tabela~\ref{tab:hipoteses}). Na Gamma, a média é $k/\beta_g$; com $k$ comum, $\beta_A = \beta_B$ equivale a médias iguais.
 
 \begin{table}[htbp]\centering\small
 \begin{adjustbox}{max width=\textwidth}
@@ -577,103 +555,54 @@ estimativa sob $H_0$ (download) & $\hat\beta = 5.648/655.58 = 0.00862$ & $\hat\m
 \label{tab:hipoteses}
 \end{table}
 
-\textbf{O papel de $H_0$ e $H_1$.}
-\begin{itemize}
-\item $H_0$ é a hipótese de \emph{nenhuma diferença}: se fosse verdadeira, os 579 testes poderiam ser tratados como vindos de uma única distribuição, sem distinguir o cliente.
-\item $H_1$ é a alternativa: cada cliente tem sua própria média. O teste é bilateral ($\neq$): não diz qual cliente é maior; isso se lê nas médias $\bar Y_A$ e $\bar Y_B$.
-\item O teste não ``prova'' $H_1$. Ele mede se os dados são incompatíveis com $H_0$. Rejeitar $H_0$ significa que, se os clientes tivessem a mesma média, um resultado tão extremo quanto o observado seria muito improvável.
-\end{itemize}
-
-\textbf{Como o LRT decide.}
-\begin{enumerate}
-\item \textbf{Dois ajustes}: ajustamos o modelo duas vezes por máxima verossimilhança.
- \begin{itemize}
- \item Sob $H_0$, com um só parâmetro para os dois clientes ($\hat\beta$ ou $\hat\mu$).
- \item Sob $H_1$, com um parâmetro por cliente ($\hat\beta_A$ e $\hat\beta_B$, ou $\hat\mu_A$ e $\hat\mu_B$).
- \end{itemize}
-\item \textbf{Ganho do modelo separado}: o modelo de $H_1$ sempre explica os dados pelo menos tão bem quanto o de $H_0$, porque pode escolher $\beta_A=\beta_B$. Logo $\Lambda = L_0/L_1\le 1$, e $W = -2\log\Lambda = 2(\ell_1-\ell_0)\ge 0$ mede quanto a log-verossimilhança ganha ao separar os clientes.
-\item \textbf{O acaso também gera ganho}: mesmo com $H_0$ verdadeira, as médias amostrais de dois grupos nunca são idênticas, então $W > 0$. Pelo teorema de Wilks, sob $H_0$ vale $W\approx\chi^2_1$. O 1 é a diferença no número de parâmetros livres: 2 sob $H_1$ contra 1 sob $H_0$.
-\item \textbf{Decisão}: com $\alpha = 0.05$, rejeitamos $H_0$ se $W_{\mathrm{obs}} > \chi^2_{1,0.95} = 3.841$, valor que o acaso só ultrapassa em 5\% das amostras quando $H_0$ é verdadeira. $\alpha$ é a probabilidade de rejeitar $H_0$ sendo ela verdadeira (erro tipo I).
-\end{enumerate}
-No throughput de download, $\ell_1-\ell_0 = 19.71$ e $W_{\mathrm{obs}} = 39.42$. Separar os clientes multiplica a verossimilhança por $e^{19.71}\approx 3.6\times10^{8}$, muito além do que o acaso explicaria (Seção~\ref{sec:lrt-gamma}).
+\textbf{Como o LRT decide.} $H_0$ diz que os 579 testes vêm de uma única distribuição; $H_1$, que cada cliente tem sua média (teste bilateral). Ajustamos o modelo por MLE sob as duas hipóteses. Como $H_1$ contém $H_0$, $W = -2\log\Lambda = 2(\ell_1-\ell_0)\ge 0$ mede quanto a verossimilhança ganha ao separar os clientes. Pelo teorema de Wilks, $W\approx\chi^2_1$ sob $H_0$ (um parâmetro livre a mais em $H_1$), e rejeitamos $H_0$ se $W_{\mathrm{obs}} > \chi^2_{1,0.95} = 3.841$ ($\alpha = 0.05$). Rejeitar $H_0$ não ``prova'' $H_1$: diz apenas que, com médias iguais, um $W$ tão grande seria muito improvável.
 
 \subsection{LRT Gama--Gama para throughput}
 \label{sec:lrt-gamma}
 
-\textbf{Modelo.} $Y_{gi}\mid\beta_g\sim\mathrm{Gamma}(k,\beta_g)$, com $g\in\{A,B\}$ (A = \cl{13}, B = \cl{01}), $i = 1,\dots,n_g$, $n = n_A+n_B$, $S_g = \sum_i y_{gi}$ e $\bar Y_g = S_g/n_g$. Testamos $H_0:\beta_A=\beta_B=\beta$ (mesmo throughput médio $k/\beta$) contra $H_1:\beta_A\neq\beta_B$.
+Modelo e hipóteses na Tabela~\ref{tab:hipoteses}. Notação: $S_g = \sum_i y_{gi}$, $\bar Y_g = S_g/n_g$, $n = n_A+n_B$, $\bar Y = (S_A+S_B)/n$, e $C = -n\ln\Gamma(k) + (k-1)\sum_{g,i}\ln y_{gi}$, que não depende das taxas.
 
-\textbf{1. Verossimilhança sob $H_0$.} Com uma taxa comum,
-\[
-L_0(\beta) = \prod_{g}\prod_{i}\frac{\beta^k}{\Gamma(k)}y_{gi}^{k-1}e^{-\beta y_{gi}},\qquad
-\ell_0(\beta) = nk\ln\beta - \beta(S_A+S_B) + C,
-\]
-com $C = -n\ln\Gamma(k) + (k-1)\sum_{g,i}\ln y_{gi}$, que não depende de $\beta$. De $\ell_0'(\beta) = nk/\beta - (S_A+S_B) = 0$ vem $\hat\beta = k/\bar Y$, com $\bar Y = (S_A+S_B)/n$. Logo $\ell_0(\hat\beta) = nk\ln(k/\bar Y) - nk + C$.
+\textbf{1--2. Verossimilhanças sob $H_0$ e $H_1$.} Zerando a derivada em cada taxa, $\hat\beta = k/\bar Y$ sob $H_0$ e $\hat\beta_g = k/\bar Y_g$ sob $H_1$:
+\begin{align*}
+\ell_0(\beta) &= nk\ln\beta - \beta(S_A+S_B) + C, & \ell_0(\hat\beta) &= nk\ln(k/\bar Y) - nk + C,\\
+\ell_1(\beta_A,\beta_B) &= \textstyle\sum_g\big[n_gk\ln\beta_g - \beta_gS_g\big] + C, & \ell_1(\hat\beta_A,\hat\beta_B) &= \textstyle\sum_g n_gk\ln(k/\bar Y_g) - nk + C.
+\end{align*}
 
-\textbf{2. Verossimilhança sob $H_1$.} Cada cliente tem sua taxa:
+\textbf{3. Estatística.} Os termos $-nk$ e $C$ se cancelam e, escrevendo $n = n_A + n_B$,
 \[
-L_1(\beta_A,\beta_B) = \prod_{g}\prod_{i}\frac{\beta_g^k}{\Gamma(k)}y_{gi}^{k-1}e^{-\beta_g y_{gi}},\qquad
-\ell_1 = \sum_g\big[n_gk\ln\beta_g - \beta_gS_g\big] + C.
+-2\log\Lambda = 2(\ell_1-\ell_0) = 2k\Big[\sum_g n_g\ln\frac{k}{\bar Y_g} - n\ln\frac{k}{\bar Y}\Big]
+= 2k\Big[n_A\log\frac{\bar Y}{\bar Y_A} + n_B\log\frac{\bar Y}{\bar Y_B}\Big].
 \]
-De $\partial\ell_1/\partial\beta_g = n_gk/\beta_g - S_g = 0$ vem $\hat\beta_g = k/\bar Y_g$. Logo $\ell_1(\hat\beta_A,\hat\beta_B) = \sum_g n_gk\ln(k/\bar Y_g) - nk + C$.
 
-\textbf{3. Estatística.} Os termos $-nk$ e $C$ se cancelam:
+\textbf{4. Valores.} O $k$ é comum às duas hipóteses, então o estimamos uma vez, por MLE na amostra $A\cup B$: $\hat k = 5.648$. No download, $\bar Y_A = 591.57$, $\bar Y_B = 737.49$ e $\bar Y = 655.58$~Mbps, o que dá
 \[
--2\log\Lambda = 2\big[\ell_1(\hat\beta_A,\hat\beta_B)-\ell_0(\hat\beta)\big]
-= 2k\Big[\sum_g n_g\ln\frac{k}{\bar Y_g} - n\ln\frac{k}{\bar Y}\Big]
-= 2k\Big[n_A\log\frac{\bar Y}{\bar Y_A} + n_B\log\frac{\bar Y}{\bar Y_B}\Big],
+W_{\mathrm{obs}} = 2(5.648)\big[325\ln(655.58/591.57) + 254\ln(655.58/737.49)\big] = 39.42 > 3.841,
 \]
-usando $n\ln(k/\bar Y) = n_A\ln(k/\bar Y) + n_B\ln(k/\bar Y)$. Sob $H_0$, $W = -2\log\Lambda\approx\chi^2_1$, pois $H_1$ tem um parâmetro livre a mais.
-
-\textbf{4. Valores.}
-\begin{itemize}
-\item \textbf{Estimativa de $k$}: o $k$ é comum às duas hipóteses, então o estimamos uma única vez por MLE de uma Gamma na amostra combinada $A\cup B$.
-\item \textbf{Download}: $\bar Y_A = 591.57$, $\bar Y_B = 737.49$, $\bar Y = (325\cdot591.57+254\cdot737.49)/579 = 655.58$~Mbps e $\hat k = 5.648$. Então
-\[
-W_{\mathrm{obs}} = 2(5.648)\big[325\ln(655.58/591.57) + 254\ln(655.58/737.49)\big] = 39.42.
-\]
-\item \textbf{Decisão}: com $\alpha = 0.05$, o quantil crítico é $\chi^2_{1,0.95} = 3.841$. Como $W_{\mathrm{obs}} = 39.42 > 3.841$, rejeitamos $H_0$ (p-valor $3.4\times10^{-10}$).
-\item \textbf{Upload}: $W_{\mathrm{obs}} = 585.4$, e também rejeitamos $H_0$.
-\item \textbf{Conferência}: em todos os casos, $W$ calculado pela fórmula coincide com $-2[\ell_0-\ell_1]$ calculado diretamente pelas log-verossimilhanças (Tabela~\ref{tab:lrt}).
-\end{itemize}
+e rejeitamos $H_0$ (p-valor $3.4\times10^{-10}$). No upload, $W_{\mathrm{obs}} = 585.4$, e também rejeitamos $H_0$. Em todos os casos, o $W$ da fórmula coincide com $2(\ell_1-\ell_0)$ calculado diretamente (Tabela~\ref{tab:lrt}).
 
 \subsection{LRT Normal--Normal para RTT}
 \label{sec:lrt-normal}
 
-\textbf{Modelo.} $Y_{gi}\mid\mu_g\sim N(\mu_g,\sigma^2)$, com $g\in\{A,B\}$ (A = \cl{13}, B = \cl{01}), $\mu_g$ o RTT médio do cliente $g$ e $\sigma^2$ conhecida e comum. Testamos $H_0:\mu_A=\mu_B=\mu$ (mesmo RTT médio) contra $H_1:\mu_A\neq\mu_B$.
+Modelo e hipóteses na Tabela~\ref{tab:hipoteses}.
 
-\textbf{1. Verossimilhança sob $H_0$.}
+\textbf{1--2. Verossimilhanças sob $H_0$ e $H_1$.} Com $\sigma^2$ conhecida,
 \[
-\ell_0(\mu) = -\frac n2\ln(2\pi\sigma^2) - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu)^2,\qquad \hat\mu = \bar Y.
+\ell_0(\mu) = c - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu)^2,\quad \hat\mu = \bar Y;
+\qquad
+\ell_1(\mu_A,\mu_B) = c - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu_g)^2,\quad \hat\mu_g = \bar Y_g,
+\]
+com $c = -\frac n2\ln(2\pi\sigma^2)$.
+
+\textbf{3. Estatística.} Pela decomposição $\sum_i(y_{gi}-\bar Y)^2 = \sum_i(y_{gi}-\bar Y_g)^2 + n_g(\bar Y_g-\bar Y)^2$ e por $\bar Y_A-\bar Y = \frac{n_B}{n}(\bar Y_A-\bar Y_B)$ e $\bar Y_B-\bar Y = -\frac{n_A}{n}(\bar Y_A-\bar Y_B)$,
+\[
+W = -2\log\Lambda = \frac1{\sigma^2}\sum_g n_g(\bar Y_g-\bar Y)^2 = \frac1{\sigma^2}\,\frac{n_An_B}{n_A+n_B}(\bar Y_A-\bar Y_B)^2.
 \]
 
-\textbf{2. Verossimilhança sob $H_1$.}
+\textbf{4. Valores.} Para $\sigma^2$ usamos o MLE sob $H_1$, a variância combinada dentro dos grupos: $\hat\sigma^2 = (325\cdot54.33+254\cdot2365.8)/579 = 1068.3$. No download, com $\bar Y_A = 13.428$ e $\bar Y_B = 30.788$~ms,
 \[
-\ell_1(\mu_A,\mu_B) = -\frac n2\ln(2\pi\sigma^2) - \frac1{2\sigma^2}\sum_g\sum_i(y_{gi}-\mu_g)^2,\qquad \hat\mu_g = \bar Y_g.
+W_{\mathrm{obs}} = \frac{1}{1068.3}\cdot\frac{325\cdot254}{579}\cdot(13.428-30.788)^2 = 40.22 > 3.841,
 \]
-
-\textbf{3. Estatística.}
-\begin{itemize}
-\item \textbf{Decomposição}: como $\sum_i(y_{gi}-\bar Y)^2 = \sum_i(y_{gi}-\bar Y_g)^2 + n_g(\bar Y_g-\bar Y)^2$,
-\[
-W = -2\log\Lambda = \frac1{\sigma^2}\Big[\sum_{g,i}(y_{gi}-\bar Y)^2 - \sum_{g,i}(y_{gi}-\bar Y_g)^2\Big] = \frac1{\sigma^2}\sum_g n_g(\bar Y_g-\bar Y)^2.
-\]
-\item \textbf{Diferenças para a média combinada}: com $\bar Y = (n_A\bar Y_A+n_B\bar Y_B)/n$, temos $\bar Y_A-\bar Y = \frac{n_B}{n}(\bar Y_A-\bar Y_B)$ e $\bar Y_B-\bar Y = -\frac{n_A}{n}(\bar Y_A-\bar Y_B)$.
-\item \textbf{Resultado}:
-\[
-W = \frac1{\sigma^2}\,\frac{n_An_B^2+n_Bn_A^2}{n^2}(\bar Y_A-\bar Y_B)^2 = \frac1{\sigma^2}\,\frac{n_An_B}{n_A+n_B}(\bar Y_A-\bar Y_B)^2.
-\]
-\end{itemize}
-
-\textbf{4. Valores.}
-\begin{itemize}
-\item \textbf{Estimativa de $\sigma^2$}: usamos o MLE de $\sigma^2$ sob $H_1$ (variância comum com médias separadas), a variância combinada dentro dos grupos: $\hat\sigma^2 = (n_A\hat\sigma^2_A+n_B\hat\sigma^2_B)/n = (325\cdot54.33+254\cdot2365.8)/579 = 1068.3$.
-\item \textbf{Download}: $\bar Y_A = 13.428$ e $\bar Y_B = 30.788$~ms. Então
-\[
-W_{\mathrm{obs}} = \frac{1}{1068.3}\cdot\frac{325\cdot254}{579}\cdot(13.428-30.788)^2 = \frac{142.57\cdot301.4}{1068.3} = 40.22 > 3.841,
-\]
-e rejeitamos $H_0$ (p-valor $2.3\times10^{-10}$).
-\item \textbf{Upload}: $\hat\sigma^2 = 9.255$, $\bar Y_A = 15.41$, $\bar Y_B = 5.10$ e $W_{\mathrm{obs}} = 1635.4$; também rejeitamos $H_0$.
-\end{itemize}
+e rejeitamos $H_0$ (p-valor $2.3\times10^{-10}$). No upload, $\hat\sigma^2 = 9.255$ e $W_{\mathrm{obs}} = 1635.4$, e também rejeitamos $H_0$.
 
 \begin{table}[htbp]\centering
 \tab{lrt}
