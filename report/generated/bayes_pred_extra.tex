@@ -1,0 +1,29 @@
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llllrrrrrr}
+\toprule
+cliente & variável & modelo & prior & $E[Y_{\mathrm{novo}}\mid r]$ & $\mathrm{Var}[Y_{\mathrm{novo}}\mid r]$ & média teste & var. teste & IP 95\% & cobertura (\%) \\
+\midrule
+client13 & RTT down & Lognormal & fraca & 13.23 & 12.99 & 13.47 & 54.00 & [7.557, 21.57] & 95.9 \\
+client13 & RTT down & Lognormal & informativa & 12.31 & 11.21 & 13.47 & 54.00 & [7.033, 20.05] & 95.9 \\
+client13 & RTT up & Lognormal & fraca & 15.07 & 0.9434 & 16.03 & 47.41 & [13.26, 17.06] & 93.9 \\
+client13 & RTT up & Lognormal & informativa & 9.376 & 0.3644 & 16.03 & 47.41 & [8.249, 10.61] & 0 \\
+client13 & Thr. down & Lognormal & fraca & 591.8 & 3499 & 591.3 & 866.7 & [484.4, 716.0] & 99.0 \\
+client13 & Thr. down & Lognormal & informativa & 498.5 & 2477 & 591.3 & 866.7 & [408.1, 603.0] & 99.0 \\
+client13 & Thr. up & Lognormal & fraca & 291.3 & 799.9 & 294.3 & 122.1 & [239.8, 350.6] & 99.0 \\
+client13 & Thr. up & Lognormal & informativa & 295.0 & 818.3 & 294.3 & 122.1 & [242.9, 354.9] & 99.0 \\
+client13 & Perda ($n_t=100$) & Beta--Binomial & fraca & 4.752 & 4.545 & 4.898 & 1.783 & [1, 9] & 98.0 \\
+client13 & Perda ($n_t=10000$) & Beta--Binomial & fraca & 479.0 & 458.0 & 494.9 & 17057 & [437, 521] & 22.4 \\
+\midrule
+client01 & RTT down & Lognormal & fraca & 28.66 & 3710 & 23.97 & 1619 & [0.9422, 158.1] & 100 \\
+client01 & RTT down & Lognormal & informativa & 27.35 & 3358 & 23.97 & 1619 & [0.9044, 150.6] & 100 \\
+client01 & RTT up & Lognormal & fraca & 5.193 & 0.8622 & 4.865 & 0.1516 & [3.610, 7.237] & 100 \\
+client01 & RTT up & Lognormal & informativa & 5.810 & 1.076 & 4.865 & 0.1516 & [4.042, 8.094] & 98.7 \\
+client01 & Thr. down & Lognormal & fraca & 803.0 & 576449 & 774.5 & 76688 & [121.8, 2794] & 97.4 \\
+client01 & Thr. down & Lognormal & informativa & 680.7 & 412581 & 774.5 & 76688 & [103.6, 2366] & 97.4 \\
+client01 & Thr. up & Lognormal & fraca & 838.1 & 14274 & 856.8 & 5163 & [628.3, 1096] & 98.7 \\
+client01 & Thr. up & Lognormal & informativa & 484.1 & 4750 & 856.8 & 5163 & [363.1, 632.7] & 1.30 \\
+client01 & Perda ($n_t=100$) & Beta--Binomial & fraca & 0.3582 & 0.3589 & 0.2597 & 1.011 & [0, 2] & 97.4 \\
+client01 & Perda ($n_t=10000$) & Beta--Binomial & fraca & 37.03 & 37.10 & 28.23 & 10987 & [26, 49] & 2.60 \\
+\bottomrule
+\end{tabular}

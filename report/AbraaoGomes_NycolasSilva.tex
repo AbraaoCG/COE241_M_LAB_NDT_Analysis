@@ -1,0 +1,678 @@
+% Relatório do projeto COE241 — Partes 1 e 2.
+% Compilar: make report (gera as tabelas em report/generated e roda o tectonic).
+% No Overleaf: subir report/ e out/figures/ mantendo a estrutura de pastas do repositório.
+\documentclass[11pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage{fontspec}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage[section]{placeins}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\graphicspath{{../out/figures/}}
+
+\newcommand{\cl}[1]{\texttt{client#1}}
+\newcommand{\sv}[1]{\texttt{server#1}}
+\newcommand{\tab}[1]{\begin{adjustbox}{max width=\textwidth}\input{generated/#1}\end{adjustbox}}
+\newcommand{\repo}{\url{https://github.com/AbraaoCG/COE241_M_LAB_NDT_Analysis}}
+
+\title{\textbf{COE241 -- Estatística e Modelos Probabilísticos}\\[4pt]
+\large Projeto do Curso: desempenho de rede no dataset M-Lab NDT\\
+\normalsize Parte 1 (EDA, Máxima Verossimilhança e Inferência Bayesiana) e Parte 2 (Teste de Hipótese)}
+\author{Abraão Gomes \and Nycolas Silva}
+\date{Professora: Rosa Maria Meri Leão \quad -- \quad Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{\small
+\textbf{Código:} \repo\\
+Toda a estatística (funções especiais, distribuições, MLE, Bayes conjugado e LRT) foi implementada em C++ sem bibliotecas numéricas. Todas as tabelas deste relatório são geradas pelo código (\texttt{make all-results}); o Python apenas desenha as figuras e formata as tabelas. As decisões técnicas estão registradas em \texttt{Docs/Decisoes.md}.}}
+\end{center}
+
+\tableofcontents
+
+% =====================================================================
+\section{Introdução}
+
+O objetivo do trabalho é aplicar estatística descritiva, Máxima Verossimilhança (MLE) e inferência bayesiana com priors conjugadas a medições reais de desempenho de rede do M-Lab NDT, e, na segunda parte, comparar dois clientes com testes de razão de verossimilhança (LRT).
+
+\textbf{Análises realizadas.}
+\begin{enumerate}
+\item Estatísticas descritivas das cinco variáveis (throughput de download e upload, RTT de download e upload, perda de pacotes) para cada cliente e cada servidor.
+\item Escolha de dois clientes com comportamentos contrastantes e gráficos exploratórios (histograma, boxplot e dispersão).
+\item Ajuste por MLE dos modelos sugeridos no enunciado (Normal para RTT, Gamma para throughput, Binomial para perda) e de uma ou duas alternativas para cada um, com diagnóstico gráfico (histograma + densidade e QQ plot) e comparação por AIC.
+\item Inferência bayesiana conjugada (Normal--Normal, Gama--Gama e Beta--Binomial), com divisão temporal 70/30 em treino e teste e comparação da preditiva com o teste.
+\item Parte 2: LRT Gamma para throughput e LRT Normal para RTT entre os dois clientes.
+\end{enumerate}
+
+\textbf{Hipóteses iniciais.}
+\begin{itemize}
+\item O throughput é limitado pelo plano contratado, então deve se concentrar perto de um teto que varia por cliente.
+\item O RTT depende principalmente da distância entre cliente e servidor; o mesmo cliente deve ter RTTs diferentes conforme o servidor.
+\item A perda de pacotes é rara para a maioria dos clientes, com muitos zeros e cauda longa.
+\item Os modelos sugeridos são um ponto de partida razoável, mas podem não acomodar tetos (assimetria negativa), mistura de servidores ou sobredispersão; por isso testamos alternativas.
+\end{itemize}
+
+% =====================================================================
+\section{Descrição do Dataset}
+
+\subsection{Variáveis, unidades e período}
+
+O arquivo fornecido (\texttt{ndt\_tests\_corrigido.csv}, versão do \texttt{ndt\_tests\_tratado.csv} citado no enunciado) tem 7087 testes e 8 colunas, coletados de 2025-08-01 00:02 a 2025-08-30 23:54 (UTC). Há 13 clientes (458 a 664 testes cada) e 7 servidores; o \sv{07} concentra 3746 testes (53\%).
+
+\begin{table}[htbp]\centering\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lll}
+\toprule
+coluna original & unidade original & unidade usada \\
+\midrule
+\texttt{download\_throughput\_bps}, \texttt{upload\_throughput\_bps} & bits/s & Mbps ($\div 10^6$) \\
+\texttt{rtt\_download\_sec}, \texttt{rtt\_upload\_sec} & s & ms ($\times 10^3$) \\
+\texttt{packet\_loss\_percent} & \% & \% nas tabelas; fração $f = \%/100$ nos modelos \\
+\texttt{timestamp}, \texttt{client}, \texttt{server} & -- & data/hora UTC e identificadores \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Variáveis do dataset e conversão de unidades.}
+\end{table}
+
+\subsection{Pré-processamento}
+
+\begin{itemize}
+\item \textbf{Valores ausentes.} Sete linhas trazem valores negativos ($-1$, e $-0.001$ no RTT de download), fisicamente impossíveis, que tratamos como sentinelas de ausência. Elas seguem a direção do teste: 5 linhas não têm download, RTT de download e perda juntos; 2 linhas não têm upload e RTT de upload. Excluímos o valor só da variável afetada, preservando a outra direção da mesma linha. Ficam 7082 observações de download, RTT de download e perda, e 7085 de upload e RTT de upload.
+\item \textbf{Ordem temporal.} O arquivo não está em ordem cronológica; ordenamos por \texttt{timestamp} (necessário para a divisão temporal da Seção~\ref{sec:bayes}). Os 11 timestamps repetidos são testes de pares cliente--servidor diferentes no mesmo instante, e foram mantidos.
+\item \textbf{Resolução do RTT.} 42.4\% dos RTTs de download vêm em milissegundos inteiros (1.06\% no upload). Isso gera empates, relevantes para a estatística KS (Seção~\ref{sec:mle}).
+\item \textbf{Outliers.} Mantivemos todas as observações válidas: os valores extremos são medições reais (testes contra servidores distantes, picos de perda) e removê-los seria escolher os dados para caber no modelo.
+\end{itemize}
+
+\subsection{Tratamento dos dados: restrição ao \sv{07} (mudança decidida após a EDA)}
+\label{sec:tratamento}
+
+O enunciado propõe escolher dois clientes para os gráficos, a modelagem e os testes; a proposta inicial era analisar cada cliente com \emph{todos} os seus testes. A exploração dos dados (Seção~\ref{sec:eda}) mostrou que isso mistura dois efeitos: a conexão do cliente e a distância até cada servidor. O mesmo cliente muda de comportamento conforme o grupo de servidores (Tabela~\ref{tab:tratamento} e Figura~\ref{fig:tratamento}).
+
+\begin{itemize}
+\item No \cl{01}, o RTT mediano de download é 11~ms nos servidores 01--03, 119~ms nos servidores 04--06 e 5.5~ms no \sv{07}; o throughput mediano cai de $\approx$906~Mbps para 174~Mbps nos servidores 04--06.
+\item Somando todos os servidores, a média do RTT do \cl{01} é 44.9~ms contra mediana de 11~ms: a média é dominada pelos 21\% de testes feitos contra servidores distantes.
+\item O \cl{13} quase não muda: RTT mediano de 8 a 14~ms e throughput de $\approx$597~Mbps em todos os grupos.
+\end{itemize}
+
+\textbf{Decisão.} A partir da Seção~\ref{sec:par} (gráficos do par, MLE, Bayes e LRT), usamos apenas os testes de cada cliente contra o \sv{07}. Fixar um servidor dá dados mais homogêneos e faz com que a diferença entre os clientes não dependa da mistura de servidores de cada um. O \sv{07} foi escolhido por ter 53\% dos testes (249 a 343 por cliente, contra 26 a 59 por cliente nos demais) e ser ``perto'' para os 13 clientes (RTT mediano de 4 a 15~ms). As estatísticas descritivas da Seção~\ref{sec:desc} continuam usando todos os dados, como pede o enunciado.
+
+\textbf{O que a restrição não resolve.} Mesmo no \sv{07}, 14--21\% dos testes de 11 dos 13 clientes têm RTT de download acima de 50~ms e throughput de $\approx$170~Mbps, a mesma assinatura dos servidores distantes. A fração depende da hora: 2.7--8.3\% entre 03h e 09h UTC e 16--26\% entre 11h e 23h UTC, o que sugere mudança de rota em horários de pico. No \cl{01} são 52 de 254 testes (20.5\%). Esses testes não foram removidos e aparecem como limitação nas Seções~\ref{sec:disc1} e~\ref{sec:disc2}.
+
+\begin{table}[htbp]\centering
+\tab{tratamento}
+\caption{O mesmo cliente em grupos de servidores diferentes. ``Perto'' e ``longe'' classificam o servidor pela mediana do RTT de download de todos os clientes (limiar de 50~ms); ``perto'' exclui o \sv{07}.}
+\label{tab:tratamento}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{tratamento_grupos_servidor.png}
+\caption{RTT (escala log) e throughput de download por grupo de servidores, para os dois clientes do par. No \sv{07}, os testes do \cl{01} com assinatura de servidor distante aparecem como pontos isolados acima de 100~ms.}
+\label{fig:tratamento}
+\end{figure}
+
+% =====================================================================
+\section{Análise Exploratória de Dados}
+\label{sec:eda}
+
+\subsection{Estatísticas descritivas e escolha dos quantis}
+\label{sec:desc}
+
+As Tabelas~\ref{tab:desc-dl} a~\ref{tab:desc-loss} trazem média, mediana, variância, desvio padrão (divisor $n-1$) e quantis de cada variável por cliente e por servidor, com todos os testes. Os quantis seguem a definição tipo 7 (interpolação linear). O conjunto completo, incluindo $q_{0.25}$, $q_{0.75}$, mínimo e máximo, está em \texttt{out/tables}.
+
+\textbf{Por que estes quantis.} Em desempenho de rede o que importa é a cauda ruim, e ela fica em lados opostos conforme a variável:
+\begin{itemize}
+\item \textbf{Throughput}: a cauda ruim é a de baixo. $q_{0.01}$, $q_{0.05}$ e $q_{0.10}$ mostram a velocidade nos piores testes (por exemplo, os servidores distantes). O $q_{0.99}$ revela o teto do plano.
+\item \textbf{RTT e perda}: a cauda ruim é a de cima. $q_{0.90}$, $q_{0.95}$ e $q_{0.99}$ medem a latência e a perda de cauda, que afetam aplicações interativas mesmo quando a mediana é boa.
+\item A comparação entre média e mediana denuncia assimetria e mistura de grupos (por exemplo, RTT médio de 44.9~ms com mediana de 11~ms no \cl{01}).
+\end{itemize}
+
+\begin{table}[htbp]\centering
+\tab{desc_dl_throughput}
+\caption{Throughput de download (Mbps), todos os testes, por cliente e por servidor.}
+\label{tab:desc-dl}
+\end{table}
+
+\begin{table}[htbp]\centering
+\tab{desc_ul_throughput}
+\caption{Throughput de upload (Mbps), todos os testes, por cliente e por servidor.}
+\end{table}
+
+\begin{table}[htbp]\centering
+\tab{desc_rtt_dl}
+\caption{RTT de download (ms), todos os testes, por cliente e por servidor.}
+\end{table}
+
+\begin{table}[htbp]\centering
+\tab{desc_rtt_ul}
+\caption{RTT de upload (ms), todos os testes, por cliente e por servidor.}
+\end{table}
+
+\begin{table}[htbp]\centering
+\tab{desc_loss}
+\caption{Perda de pacotes (\%), todos os testes, por cliente e por servidor.}
+\label{tab:desc-loss}
+\end{table}
+
+\subsection{Diferenças entre clientes e entre servidores}
+
+\textbf{Throughput de download.} Há três faixas de plano:
+\begin{itemize}
+\item Gigabit (\cl{01}, 02, 03, 04, 06, 07, 09): medianas de 800 a 894~Mbps e $q_{0.99}$ entre 922 e 933~Mbps.
+\item Tetos intermediários: \cl{10} ($\approx$420~Mbps), \cl{11} ($\approx$800), \cl{12} ($\approx$790) e \cl{13} ($\approx$600). O \cl{13} é o mais estável: desvio de 22~Mbps contra 166 a 351~Mbps dos demais, e $q_{0.05} = 587.6$~Mbps.
+\item Cerca de 100~Mbps: \cl{05} e \cl{08} (medianas de 107 e 96~Mbps), com alguns testes chegando a $\approx$900~Mbps ($q_{0.99}$ de 914 e 912).
+\end{itemize}
+O $q_{0.10}$ dos clientes gigabit fica em 162--171~Mbps, bem abaixo da mediana. É o efeito dos servidores 04--06, cuja mediana é de 169~Mbps contra 762--768~Mbps nos servidores 01--03 e 709 no \sv{07}.
+
+\textbf{Throughput de upload.} É mais heterogêneo: o \cl{01} é simétrico (mediana de 879~Mbps), enquanto \cl{10} (41~Mbps), \cl{12} (96) e \cl{13} (299, com teto de $\approx$300) têm upload bem menor que o download.
+
+\textbf{RTT.} Os servidores formam dois grupos: 01, 02, 03 e 07 com mediana de 9--11~ms e 04, 05, 06 com mediana de $\approx$118~ms e $q_{0.99}$ de 241--243~ms. Para 11 clientes, a média do RTT de download (39 a 87~ms) é várias vezes a mediana (10 a 15~ms), sinal da mistura de servidores. Para \cl{10} e \cl{12}, os servidores distantes ficam a $\approx$220--230~ms. Só \cl{11} e \cl{13} têm média $\approx$ mediana (12.9 e 13.0~ms; 11.8 e 11.9~ms): estão perto de todos os servidores. O RTT de upload repete o padrão, exceto no \sv{07}, onde a média é 7.6~ms e o $q_{0.99}$ é 19.7~ms (sem o modo distante).
+
+\textbf{Perda.} A maioria dos clientes tem mediana abaixo de 0.1\%, com cauda longa ($q_{0.99}$ de 6 a 11\%). Três clientes fogem disso: \cl{05} (mediana de 8.3\%), \cl{08} (3.3\%) e \cl{13} (5.5\%). No \cl{13} a perda é persistente: até o $q_{0.05}$ vale 3.3\%. Nos servidores 04--06 a mediana é zero, mas o $q_{0.99}$ chega a 19--20\%.
+
+\subsection{Escolha do par de clientes}
+\label{sec:par}
+
+Escolhemos dois clientes (e não cliente + servidor) para reaproveitar o mesmo par na Parte 2, que exige duas entidades do mesmo tipo. O critério foi contraste nas três variáveis com $n$ suficiente para a divisão treino/teste. A Tabela~\ref{tab:resumo07} resume os 13 clientes contra o \sv{07}.
+
+\begin{itemize}
+\item \textbf{\cl{13} (A), o cliente previsível}: throughput preso no teto de $\approx$600/300~Mbps, RTT unimodal de $\approx$14~ms e perda alta e regular (média de 4.85\%, só 0.3\% de testes sem perda).
+\item \textbf{\cl{01} (B), o cliente de dois regimes}: gigabit simétrico ($\approx$900/885~Mbps), 20.5\% dos testes com RTT de $\approx$117~ms e throughput de $\approx$174~Mbps, e perda baixa em rajadas (média de 0.34\%, 51.2\% de testes sem perda).
+\end{itemize}
+
+Os dois são estáveis ao longo do mês: as medianas semanais de download variam de 594 a 596~Mbps (\cl{13}) e de 897 a 908~Mbps (\cl{01}, a partir de 08/08, quando começam seus testes no \sv{07}). Avaliamos e descartamos o \cl{11}, único outro cliente unimodal no RTT: seu throughput cai de $\approx$735 para $\approx$142~Mbps em 22/08 em todos os servidores, o que torna a divisão temporal treino/teste inválida (o teste inteiro cairia no regime novo).
+
+\begin{table}[htbp]\centering
+\tab{resumo07}
+\caption{Resumo de cada cliente contra o \sv{07} (Mbps, ms e \%). Em negrito, o par escolhido.}
+\label{tab:resumo07}
+\end{table}
+
+\subsection{Gráficos do par}
+
+As Figuras~\ref{fig:hist-dl} a~\ref{fig:scatter} usam os testes contra o \sv{07}. Os histogramas usam a largura de Freedman--Diaconis, e o boxplot tem bigodes a $1.5\cdot$IQR.
+
+\begin{itemize}
+\item \textbf{Throughput} (Figuras~\ref{fig:hist-dl} e~\ref{fig:hist-ul}): o \cl{13} é uma massa estreita encostada no teto, com poucos valores baixos à esquerda (assimetria negativa). O download do \cl{01} é bimodal: $\approx$909~Mbps nos testes normais e $\approx$174~Mbps nos testes com assinatura de servidor distante.
+\item \textbf{RTT} (Figuras~\ref{fig:hist-rttdl} e~\ref{fig:hist-rttul}): o \cl{13} é unimodal entre 8 e 16~ms, com poucos valores altos. O download do \cl{01} tem dois modos ($\approx$5 e $\approx$117~ms) e alguns valores em $\approx$220~ms; o upload do \cl{01} é unimodal em $\approx$5~ms.
+\item \textbf{Perda} (Figura~\ref{fig:hist-loss}): no \cl{13} ela se espalha entre 2.5 e 7.5\%; no \cl{01} quase toda a massa está em zero, com cauda até 14\%.
+\item \textbf{Dispersão} (Figura~\ref{fig:scatter}): os testes do \cl{01} com RTT acima de 100~ms têm todos throughput abaixo de 200~Mbps, coerente com o throughput do TCP cair com o RTT. Já a perda de 3 a 7.5\% do \cl{13} não reduz seu throughput, que continua no teto.
+\end{itemize}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\textwidth]{eda_hist__dl_throughput.png}
+\caption{Histograma do throughput de download contra o \sv{07}.}
+\label{fig:hist-dl}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\textwidth]{eda_hist__ul_throughput.png}
+\caption{Histograma do throughput de upload contra o \sv{07}.}
+\label{fig:hist-ul}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\textwidth]{eda_hist__rtt_dl.png}
+\caption{Histograma do RTT de download contra o \sv{07}.}
+\label{fig:hist-rttdl}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\textwidth]{eda_hist__rtt_ul.png}
+\caption{Histograma do RTT de upload contra o \sv{07}.}
+\label{fig:hist-rttul}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\textwidth]{eda_hist__loss.png}
+\caption{Histograma da perda de pacotes contra o \sv{07}.}
+\label{fig:hist-loss}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.85\textwidth]{eda_boxplots.png}
+\caption{Boxplots das cinco variáveis contra o \sv{07} (bigodes a $1.5\cdot$IQR; triângulo = média).}
+\label{fig:box}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.9\textwidth]{eda_scatter.png}
+\caption{Dispersão: throughput de download $\times$ RTT de download (escala log) e $\times$ perda.}
+\label{fig:scatter}
+\end{figure}
+
+\subsection{Modelos candidatos}
+\label{sec:candidatos}
+
+Usamos os modelos sugeridos na Seção~4 do enunciado como principais e testamos alternativas escolhidas a partir do que os gráficos mostraram.
+
+\textbf{RTT (download e upload): Normal, com Lognormal e Gamma como alternativas.} A Normal é a sugestão do enunciado (4.1): tem prior conjugada simples para a média com variância conhecida e é adequada para médias agregadas pelo Teorema do Limite Central. Mas o RTT é positivo e assimétrico à direita (média acima da mediana, cauda até $\approx$120~ms no \cl{13} e modos em 5 e 117~ms no \cl{01}). Por isso testamos a Lognormal e a Gamma, que têm suporte positivo e assimetria à direita.
+
+\textbf{Throughput (download e upload): Gamma, com Weibull e Lognormal como alternativas.} A Gamma (4.3) é positiva e tem prior conjugada na taxa. Mas a assimetria da Gamma é $2/\sqrt{k}$, \emph{sempre positiva}, enquanto o teto do plano gera assimetria amostral negativa: $g_1 = -13.1$ no download do \cl{13} e $-1.37$ no \cl{01}. A assimetria é negativa em 11 dos 13 clientes, tanto no download quanto no upload. A Weibull acomoda isso: sua assimetria fica negativa para forma $k > 3.6$ (no \cl{13}, $\hat k = 103.3$ dá assimetria de $-1.08$). A Lognormal entra como segunda alternativa positiva.
+
+\textbf{Perda: Binomial com $n_t = 1000$, com Beta-Binomial como alternativa.} Seguindo o enunciado (4.2), convertemos a fração em contagem com $x_t = \mathrm{round}(n_t f_t)$ e $n_t = 1000$ pacotes por teste. Duas evidências pedem a alternativa:
+\begin{itemize}
+\item \textbf{Sobredispersão}: sob a Binomial com $p$ único, o índice $\mathrm{Var}(x_t)/[n_t\hat p(1-\hat p)]$ deveria ficar perto de 1. Ele vale 3.25 no \cl{13} e 55.0 no \cl{01}. A Beta-Binomial deixa $p$ variar entre testes, com $\mathrm{Var} = n_t p(1-p)[1+(n_t-1)\rho]$, e absorve esse excesso.
+\item \textbf{Arredondamento}: com $n_t = 1000$, perdas abaixo de 0.05\% viram zero. No \cl{01}, os zeros passam de 51.2\% (reais) para 72.4\%. Por isso também avaliamos a sensibilidade a $n_t \in \{100, 1000, 10000\}$.
+\end{itemize}
+
+% =====================================================================
+\section{Modelagem e Inferência}
+
+\subsection{Máxima Verossimilhança}
+\label{sec:mle}
+
+\textbf{Dados.} Todos os testes de cada cliente contra o \sv{07}: 325 do \cl{13} e 254 do \cl{01}.
+
+\textbf{Estimadores.} Para cada modelo, $\hat\theta_{\mathrm{MLE}}$ maximiza $\ell(\theta) = \sum_i \log f(y_i\mid\theta)$. Normal, Lognormal e Binomial têm forma fechada; Gamma e Weibull reduzem a uma equação em $k$, resolvida por Newton; a Beta-Binomial é otimizada numericamente.
+
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+Modelo & $\hat\theta_{\mathrm{MLE}}$ \\
+\midrule
+Normal $N(\mu,\sigma^2)$ & $\hat\mu = \bar y$, \ $\hat\sigma^2 = \frac1n\sum_i (y_i-\bar y)^2$ \\
+Lognormal & os mesmos, aplicados a $\ln y$ \\
+Gamma $(k,\beta)$ & $\hat\beta = \hat k/\bar y$, \ $\ln\hat k - \psi(\hat k) = \ln\bar y - \overline{\ln y}$ \\
+Weibull $(k,\lambda)$ & $\hat\lambda = \big(\overline{y^{\hat k}}\big)^{1/\hat k}$, \ $\frac{\sum y_i^k\ln y_i}{\sum y_i^k} - \frac1k = \overline{\ln y}$ \\
+Binomial $(n_t,p)$ & $\hat p = \sum_t x_t/(n\,n_t)$ \\
+Beta-Binomial $(n_t,a,b)$ & Nelder--Mead em $(\ln a,\ln b)$, partindo do método dos momentos \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Como comparamos os modelos.} Pelo AIC $= 2p - 2\ell(\hat\theta)$ ($p = 2$, exceto na Binomial, com $p = 1$), em que $\Delta$AIC é a distância até o melhor modelo da variável, e pela estatística KS $D = \sup_y|F_n(y)-F_{\hat\theta}(y)|$.
+
+\begin{table}[htbp]\centering
+\tab{mle}
+\caption{Estimativas de máxima verossimilhança contra o \sv{07}. $\Delta$AIC = 0 marca o melhor modelo da variável. RTT em ms, throughput em Mbps, perda em pacotes por $n_t = 1000$.}
+\label{tab:mle}
+\end{table}
+
+\textbf{Resultados} (Tabela~\ref{tab:mle} e Figuras~\ref{fig:mle-13-rttdl} a~\ref{fig:mle-01-loss}).
+\begin{itemize}
+\item \textbf{RTT}: a Lognormal ganha nos quatro casos. A Normal fica a $\Delta$AIC de 475.6 e 477.9 no \cl{13} e de 619.2 e 230.3 no \cl{01}. No RTT de download do \cl{01}, a Normal ajustada $N(30.79,\ 2365.8)$ tem desvio de 48.6~ms: põe massa no vale entre os dois modos, onde quase não há dados, e em valores negativos.
+\item \textbf{Throughput}: a Weibull ganha nos quatro casos. No download do \cl{13}, a Gamma ($\hat k = 179.1$, quase simétrica) fica a $\Delta$AIC~$= 1040$ e não reproduz o teto com cauda à esquerda; os QQ plots mostram o desvio justamente nessa cauda. No download bimodal do \cl{01}, nenhum dos três modelos unimodais ajusta bem (KS $D \approx 0.40$).
+\item \textbf{Perda}: a Beta-Binomial ganha por $\Delta$AIC~$= 383.9$ no \cl{13} e 3404 no \cl{01}. Nos QQ plots da Binomial, os quantis observados ficam muito acima dos teóricos na cauda.
+\item \textbf{KS}: todos os $D$ são grandes (0.18 a 0.43). Usamos o KS só para comparar modelos, sem p-valor, porque os parâmetros foram estimados nos mesmos dados e o RTT tem muitos empates.
+\end{itemize}
+
+\textbf{Sensibilidade a $n_t$} (Tabela~\ref{tab:mle-nt}). A vantagem da Beta-Binomial cresce com $n_t$: de $-2.0$ para 383.9 e 10242 no \cl{13}. Com $n_t = 100$, o arredondamento em passos de 1\% apaga a variação do \cl{13} e a Beta-Binomial degenera na Binomial ($\hat a = 6.5\times10^6$). Ou seja, $n_t$ não é inócuo: tanto a evidência de sobredispersão quanto a precisão da posterior (Seção~\ref{sec:bayes}) dependem dele.
+
+\begin{table}[htbp]\centering
+\tab{mle_nt}
+\caption{Perda: sensibilidade ao número fixo de pacotes $n_t$. A última coluna positiva indica que a Beta-Binomial explica melhor os dados.}
+\label{tab:mle-nt}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client13__rtt_dl.png}
+\caption{\cl{13}, RTT de download: histograma com densidades MLE e QQ plots.}
+\label{fig:mle-13-rttdl}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client13__rtt_ul.png}
+\caption{\cl{13}, RTT de upload.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client13__dl_throughput.png}
+\caption{\cl{13}, throughput de download.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client13__ul_throughput.png}
+\caption{\cl{13}, throughput de upload.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.9\textwidth]{mle__client13__loss.png}
+\caption{\cl{13}, perda (contagem com $n_t = 1000$): histograma com massa por bin e QQ plots.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client01__rtt_dl.png}
+\caption{\cl{01}, RTT de download.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client01__rtt_ul.png}
+\caption{\cl{01}, RTT de upload.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client01__dl_throughput.png}
+\caption{\cl{01}, throughput de download.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\textwidth]{mle__client01__ul_throughput.png}
+\caption{\cl{01}, throughput de upload.}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.9\textwidth]{mle__client01__loss.png}
+\caption{\cl{01}, perda (contagem com $n_t = 1000$).}
+\label{fig:mle-01-loss}
+\end{figure}
+
+\FloatBarrier
+\subsection{Inferência Bayesiana}
+\label{sec:bayes}
+
+\textbf{Treino e teste.} Dividimos os testes de cada cliente contra o \sv{07}, em ordem cronológica, em 70\% para treino (cálculo da posterior) e 30\% para teste (Tabela~\ref{tab:split}). A divisão é temporal, e não aleatória, para imitar a previsão do futuro a partir do passado.
+
+\begin{table}[htbp]\centering
+\tab{split}
+\caption{Divisão temporal 70/30 (UTC).}
+\label{tab:split}
+\end{table}
+
+\textbf{Parâmetros fixos da likelihood.}
+\begin{itemize}
+\item O enunciado manda usar $\hat\sigma^2_{\mathrm{MLE}}$ como variância conhecida (4.1) e $\hat k_{\mathrm{MLE}}$ como shape fixo (4.3).
+\item Calculamos esses MLEs \emph{só no treino}, para que nenhuma informação do teste entre na posterior. O estimador é o da Seção~\ref{sec:mle}, aplicado a uma amostra menor.
+\end{itemize}
+
+\textbf{Priors.} A média a priori $m_0$ de cada variável é a média dos \emph{outros} 12 clientes no \sv{07}: informação externa ao cliente, com valores plausíveis para o mesmo servidor. A força da prior é dada por $n_0$ pseudo-observações:
+\begin{itemize}
+\item \textbf{fraca} ($n_0 = 1$): a prior vale um teste. Fracamente informativa: centrada em valores plausíveis, mas com peso desprezível diante de $\approx$200 observações.
+\item \textbf{informativa} ($n_0 = n_{\text{treino}}$): a prior vale tanto quanto os dados. Serve para mostrar o efeito da prior.
+\item \textbf{uniforme} Beta(1,1), só na perda: a prior não informativa clássica para proporções.
+\end{itemize}
+
+\textbf{Modelos, priors, posteriors e preditivas.} Usamos as fórmulas 1--25 do enunciado, com a prior escrita em termos de $(m_0, n_0)$. Na Normal--Normal, a posterior vira uma média ponderada em que a prior pesa $n_0/(n_0+n)$:
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l>{\raggedright}p{2.1cm}>{\raggedright}p{3.5cm}>{\raggedright}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+ & likelihood & prior & posterior & preditiva e $E[Y_{\mathrm{novo}}\mid\text{dados}]$ \\
+\midrule
+RTT & $N(\mu,\sigma^2)$ & $\mu\sim N(\mu_0,\tau_0^2)$, \ $\mu_0 = m_0$, \ $\tau_0^2 = \sigma^2/n_0$ & $\mu_n = \frac{n_0m_0+n\bar r}{n_0+n}$, \ $\tau_n^2 = \frac{\sigma^2}{n_0+n}$ & $R_{\mathrm{novo}}\sim N(\mu_n,\ \sigma^2+\tau_n^2)$ (eq.~6); \ $E = \mu_n$ \\
+Throughput & $\mathrm{Gamma}(k,\beta)$ & $\beta\sim\mathrm{Gamma}(a_0,b_0)$, \ $a_0 = n_0k$, \ $b_0 = n_0m_0$ & $a_n = a_0+nk$, \ $b_n = b_0+\sum y_i$ & $Y_{\mathrm{novo}}/b_n\sim\mathrm{BetaPrime}(k,\ a_n)$ (eq.~23); \ $E = kb_n/(a_n-1)$ \\
+Perda & $\mathrm{Bin}(n_t,p)$ & $p\sim\mathrm{Beta}(a_0,b_0)$, \ $a_0 = n_0n_tm_0$, \ $b_0 = n_0n_t(1-m_0)$ & $a_n = a_0+x_{\mathrm{tot}}$, \ $b_n = b_0+n_{\mathrm{tot}}-x_{\mathrm{tot}}$ & $X_{\mathrm{novo}}\sim\mathrm{BetaBin}(n_\star,a_n,b_n)$ (eq.~12); \ $E = n_\star a_n/(a_n+b_n)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item \textbf{Perda}: $n_t = n_\star = 1000$, o que dá $n_{\mathrm{tot}} = 227\,000$ pacotes no treino do \cl{13} e $177\,000$ no do \cl{01}.
+\item \textbf{Variâncias preditivas}: eq.~14 (perda) e eq.~25 (throughput) do enunciado.
+\item \textbf{Lognormal (alternativa)}: a Normal--Normal aplicada a $\ln y$, com $\sigma^2_{\ln}$ fixo. Com $s^2 = \sigma^2_{\ln}+\tau_n^2$, vale $E[Y_{\mathrm{novo}}] = e^{\mu_n+s^2/2}$.
+\item \textbf{IP 95\%}: quantis 2.5\% e 97.5\% da preditiva; a cobertura é a fração dos dados de teste dentro dele.
+\end{itemize}
+
+\begin{table}[htbp]\centering
+\tab{bayes_hyper}
+\caption{Hiperparâmetros da prior e da posterior dos modelos sugeridos. $\mu_0$ e $m_0 = b_0/n_0$ vêm da média dos outros clientes no \sv{07}.}
+\label{tab:hyper}
+\end{table}
+
+\begin{table}[htbp]\centering
+\tab{bayes_post_main}
+\caption{Média e desvio a posteriori comparados com o MLE no mesmo treino. ``dif.'' $= (E[\theta\mid r]-\hat\theta_{\mathrm{MLE}})/\hat\theta_{\mathrm{MLE}}$.}
+\label{tab:post}
+\end{table}
+
+\begin{table}[htbp]\centering
+\tab{bayes_pred_main}
+\caption{Preditiva posterior comparada com a média e a variância (divisor $n-1$) dos dados de teste. Perda em pacotes por $n_t = 1000$.}
+\label{tab:pred}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{bayes__client13.png}
+\caption{\cl{13}: preditiva posterior (prior fraca) sobre o histograma do teste.}
+\label{fig:bayes13}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{bayes__client01.png}
+\caption{\cl{01}: preditiva posterior (prior fraca) sobre o histograma do teste.}
+\label{fig:bayes01}
+\end{figure}
+
+\textbf{MLE $\times$ Bayes e o efeito da prior} (Tabela~\ref{tab:post}).
+\begin{itemize}
+\item \textbf{Prior fraca}: ela pesa $1/228 = 0.44\%$ no \cl{13} e $1/178 = 0.56\%$ no \cl{01}. Por isso $E[\theta\mid r]$ fica a menos de 0.6\% do MLE em todas as variáveis contínuas.
+\item \textbf{Exceção, perda do \cl{01}}: a diferença é de $+2.2\%$. Como o cliente perde pouco ($x_{\mathrm{tot}} = 644$ pacotes no treino), as 17.6 perdas fictícias da prior, centradas em $m_0 = 1.76\%$, já pesam.
+\item \textbf{Prior informativa}: ela pesa 50\%, e a média a posteriori cai no ponto médio entre $m_0$ e o MLE.
+ \begin{itemize}
+ \item RTT de download do \cl{13}: $(31.17 + 13.41)/2 = 22.29$~ms ($+66\%$). A prior vem de clientes com testes no modo distante.
+ \item Perda do \cl{01}: $(1.763\% + 0.364\%)/2 = 1.064\%$ ($+192\%$).
+ \end{itemize}
+\item \textbf{Prior uniforme} na perda: praticamente coincide com o MLE.
+\end{itemize}
+Com $\approx$200 observações, a prior só importa quando recebe peso comparável ao dos dados.
+
+\textbf{Preditiva $\times$ teste} (Tabela~\ref{tab:pred} e Figuras~\ref{fig:bayes13} e~\ref{fig:bayes01}), com prior fraca.
+
+\cl{13}:
+\begin{itemize}
+\item \textbf{RTT de download}: muito bem previsto. $E = 13.49$ contra média de teste de 13.47~ms, $\mathrm{Var} = 54.9$ contra 54.0, cobertura de 99\%. O IP 95\% da Normal, porém, inclui RTTs negativos ($-1.0$ a 28.0~ms).
+\item \textbf{Throughput}: a média é bem prevista (591.7 contra 591.3~Mbps), mas a variância preditiva é 2.6 (download) e 5.0 (upload) vezes a do teste. A Gamma com $k$ fixo não reproduz a concentração no teto.
+\item \textbf{Perda}: a preditiva é estreita demais ($\mathrm{Var} = 45.8$ contra 170.3) e cobre só 74.5\% do teste. É a sobredispersão da Seção~\ref{sec:candidatos}: o modelo conjugado supõe um único $p$.
+\end{itemize}
+
+\cl{01}:
+\begin{itemize}
+\item \textbf{RTT de download}: a média é superestimada em 41\% (33.7 contra 24.0~ms), porque o período de teste teve menos testes no modo distante. O IP 95\% ($-67.9$ a 135.3~ms) cobre 100\% do teste, mas é tão largo que não informa nada.
+\item \textbf{Throughput}: médias a 7\% (download) e 2\% (upload) do teste.
+\item \textbf{Perda}: o IP 95\% de $[1, 8]$ pacotes cobre só 19.5\% do teste, porque a maioria dos testes tem zero perdas. Com a prior uniforme, o limite inferior vira 0 e a cobertura sobe para 92.2\%. A diferença vem de $P(X=0)\approx e^{-n_\star p}$ cruzar 2.5\%: $e^{-3.717} = 0.024$ contra $e^{-3.644} = 0.026$. A cobertura de intervalos discretos é frágil.
+\end{itemize}
+
+Prior informativa: as previsões pioram quando a prior está longe do cliente. A cobertura cai a 0\% no RTT e no throughput de upload do \cl{13} e a 19.5\% no throughput de upload do \cl{01}.
+
+% =====================================================================
+\section{Discussão e Conclusão (Parte 1)}
+\label{sec:disc1}
+
+\textbf{Interpretação.} Os dois clientes representam extremos do dataset:
+\begin{itemize}
+\item O \cl{13} é limitado pelo plano ($\approx$600/300~Mbps), tem RTT estável de $\approx$14~ms e perda alta mas regular, que não derruba o throughput.
+\item O \cl{01} tem acesso gigabit, mas em 20\% dos testes contra o \sv{07} passa por um caminho com RTT de $\approx$117~ms e throughput de $\approx$174~Mbps, mais frequente nos horários de pico.
+\end{itemize}
+A EDA mostrou que a variável que mais separa os testes é o servidor (e a rota até ele), o que motivou a restrição ao \sv{07}.
+
+\textbf{Modelos.}
+\begin{itemize}
+\item Os modelos sugeridos perdem para as alternativas em todos os casos.
+ \begin{itemize}
+ \item Normal $\to$ Lognormal no RTT.
+ \item Gamma $\to$ Weibull no throughput, pela assimetria negativa do teto.
+ \item Binomial $\to$ Beta-Binomial na perda, pela sobredispersão.
+ \end{itemize}
+\item Mesmo os melhores modelos falham nos dados bimodais do \cl{01}.
+\end{itemize}
+
+\textbf{MLE $\times$ Bayes.}
+\begin{itemize}
+\item Com prior fraca e $\approx$200 observações, a média a posteriori e o MLE coincidem na prática.
+\item A prior só faz diferença quando recebe peso comparável ao dos dados (prior informativa) ou quando a informação é escassa (perda baixa do \cl{01}).
+\item A incerteza da posterior sobre a média é pequena ($\tau_n^2 = 0.24$ contra $\sigma^2 = 54.7$ no RTT de download do \cl{13}). Por isso a variância preditiva vem quase toda do parâmetro fixo da likelihood ($\sigma^2$, $k$ ou o $p$ único da Binomial).
+\end{itemize}
+
+\textbf{Previsão $\times$ teste.}
+\begin{itemize}
+\item As médias são bem previstas quando o comportamento é estável.
+\item As variâncias falham quando o modelo é rígido:
+ \begin{itemize}
+ \item Gamma larga demais no teto.
+ \item Binomial estreita demais na perda sobredispersa.
+ \item Normal ``acerta'' a cobertura do \cl{01} com um intervalo inútil.
+ \end{itemize}
+\end{itemize}
+
+\textbf{Limitações.}
+\begin{enumerate}
+\item \textbf{Mistura dentro do \sv{07}}: $\approx$20\% dos testes do \cl{01} têm assinatura de servidor distante. Nenhum modelo unimodal descreve bem esses dados, e as conclusões valem para cliente $\times$ \sv{07}, não para o cliente em geral.
+\item \textbf{Modelos sugeridos}: a Normal admite RTT negativo, a Gamma não tem assimetria negativa e a Binomial com $p$ único ignora a variação de $p$ entre testes.
+\item \textbf{Ajuste}: o KS é grande em todos os ajustes; ele é usado só descritivamente (parâmetros estimados nos mesmos dados e empates no RTT).
+\item \textbf{$n_t$ arbitrário}: o $n_t$ fixo cria zeros por arredondamento e ``fabrica'' precisão: com os mesmos dados, o desvio a posteriori de $p$ no \cl{13} cai de $4.5\times10^{-4}$ ($n_t=1000$) para $1.4\times10^{-4}$ ($n_t=10000$).
+\item \textbf{Independência e estacionariedade}: os testes formam uma série temporal (com padrão por hora do dia) e são tratados como IID. A divisão temporal supõe estacionariedade.
+\item \textbf{Parâmetros fixos}: $\sigma^2$ e $k$ são tratados como conhecidos (estimados no treino); a preditiva ignora a incerteza sobre eles.
+\item \textbf{Média a priori}: $m_0$ usa os outros clientes no mês inteiro, inclusive o período de teste. Não é informação do próprio cliente, mas é informação do futuro.
+\end{enumerate}
+
+% =====================================================================
+\section{Parte 2 -- Teste de Hipótese}
+\label{sec:lrt}
+
+\subsection{Escolha dos clientes e hipóteses testadas}
+
+\textbf{Escolha.} Comparamos os mesmos dois clientes da Parte 1, com os testes contra o \sv{07}:
+\begin{itemize}
+\item \textbf{grupo A} = \cl{13} ($n_A = 325$ testes);
+\item \textbf{grupo B} = \cl{01} ($n_B = 254$ testes).
+\end{itemize}
+A EDA (Seção~\ref{sec:par}) mostrou que eles diferem em todas as variáveis:
+\begin{itemize}
+\item throughput mediano de download de 594.2 contra 901.8~Mbps;
+\item RTT mediano de download de 14.0 contra 5.46~ms;
+\item perda média de 4.85\% contra 0.34\%.
+\end{itemize}
+Como o servidor é o mesmo, a diferença é atribuível ao cliente e não à mistura de servidores (Seção~\ref{sec:tratamento}). O teste principal de cada variável é o de download; o de upload entra como complemento.
+
+\textbf{A pergunta.} Os testes respondem: \emph{o \cl{13} e o \cl{01} têm o mesmo desempenho médio contra o \sv{07}?} Uma pergunta para o throughput e outra para o RTT.
+
+\textbf{O que é modelado.} Cada medição $Y_{gi}$ do cliente $g\in\{A,B\}$ tem um parâmetro próprio do cliente, que fixa sua média e é o único testado, e um parâmetro comum aos dois, que não é testado (Tabela~\ref{tab:hipoteses}). Na Gamma, a média é $k/\beta_g$; com $k$ comum, $\beta_A = \beta_B$ equivale a médias iguais.
+
+\begin{table}[htbp]\centering\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lll}
+\toprule
+ & Throughput (Seção~\ref{sec:lrt-gamma}) & RTT (Seção~\ref{sec:lrt-normal}) \\
+\midrule
+modelo de cada teste & $Y_{gi}\sim\mathrm{Gamma}(k,\beta_g)$ & $Y_{gi}\sim N(\mu_g,\sigma^2)$ \\
+parâmetro de cada cliente & $\beta_g$: taxa (1/Mbps); média $k/\beta_g$ & $\mu_g$: RTT médio (ms) \\
+parâmetro comum, não testado & $k$ (forma) & $\sigma^2$ (variância) \\
+$H_0$ & $\beta_A=\beta_B=\beta$: mesmo throughput médio & $\mu_A=\mu_B=\mu$: mesmo RTT médio \\
+$H_1$ & $\beta_A\neq\beta_B$: médias diferentes & $\mu_A\neq\mu_B$: médias diferentes \\
+\midrule
+estimativa sob $H_1$ (download) & $\hat\beta_A = 5.648/591.57 = 0.00955$ & $\hat\mu_A = \bar Y_A = 13.43$ \\
+ & $\hat\beta_B = 5.648/737.49 = 0.00766$ & $\hat\mu_B = \bar Y_B = 30.79$ \\
+estimativa sob $H_0$ (download) & $\hat\beta = 5.648/655.58 = 0.00862$ & $\hat\mu = \bar Y = 21.04$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{O que cada LRT compara. A = \cl{13}, B = \cl{01}; $\hat k = 5.648$ (Seção~\ref{sec:lrt-gamma}).}
+\label{tab:hipoteses}
+\end{table}
+
+\textbf{Como o LRT decide.} $H_0$ diz que os 579 testes vêm de uma única distribuição; $H_1$, que cada cliente tem sua média (teste bilateral). Ajustamos o modelo por MLE sob as duas hipóteses. Como $H_1$ contém $H_0$, $W = -2\log\Lambda = 2(\ell_1-\ell_0)\ge 0$ mede quanto a verossimilhança ganha ao separar os clientes. Pelo teorema de Wilks, $W\approx\chi^2_1$ sob $H_0$ (um parâmetro livre a mais em $H_1$), e rejeitamos $H_0$ se $W_{\mathrm{obs}} > \chi^2_{1,0.95} = 3.841$ ($\alpha = 0.05$). Rejeitar $H_0$ não ``prova'' $H_1$: diz apenas que, com médias iguais, um $W$ tão grande seria muito improvável.
+
+\subsection{LRT Gama--Gama para throughput}
+\label{sec:lrt-gamma}
+
+Modelo e hipóteses na Tabela~\ref{tab:hipoteses}. Notação: $S_g = \sum_i y_{gi}$, $\bar Y_g = S_g/n_g$, $n = n_A+n_B$ e $\bar Y = (S_A+S_B)/n$.
+
+\textbf{1--2. Verossimilhanças sob $H_0$ e $H_1$.} Multiplicando a densidade $f(y\mid\beta_g) = \frac{\beta_g^k}{\Gamma(k)}y^{k-1}e^{-\beta_g y}$ sobre os $n$ testes, com $P = \Gamma(k)^{-n}\prod_{g,i}y_{gi}^{k-1}$, que não depende das taxas,
+\[
+L_0(\beta) = P\,\beta^{nk}e^{-\beta(S_A+S_B)},\qquad
+L_1(\beta_A,\beta_B) = P\,\beta_A^{n_Ak}e^{-\beta_AS_A}\,\beta_B^{n_Bk}e^{-\beta_BS_B}.
+\]
+Em log, com $C = \ln P = -n\ln\Gamma(k) + (k-1)\sum_{g,i}\ln y_{gi}$, e zerando a derivada em cada taxa ($\hat\beta = k/\bar Y$ sob $H_0$ e $\hat\beta_g = k/\bar Y_g$ sob $H_1$):
+\begin{align*}
+\ell_0(\beta) &= nk\ln\beta - \beta(S_A+S_B) + C, & \ell_0(\hat\beta) &= nk\ln(k/\bar Y) - nk + C,\\
+\ell_1(\beta_A,\beta_B) &= \textstyle\sum_g\big[n_gk\ln\beta_g - \beta_gS_g\big] + C, & \ell_1(\hat\beta_A,\hat\beta_B) &= \textstyle\sum_g n_gk\ln(k/\bar Y_g) - nk + C.
+\end{align*}
+
+\textbf{3. Estatística.} Os termos $-nk$ e $C$ se cancelam e, escrevendo $n = n_A + n_B$,
+\[
+-2\log\Lambda = 2(\ell_1-\ell_0) = 2k\Big[\sum_g n_g\ln\frac{k}{\bar Y_g} - n\ln\frac{k}{\bar Y}\Big]
+= 2k\Big[n_A\log\frac{\bar Y}{\bar Y_A} + n_B\log\frac{\bar Y}{\bar Y_B}\Big].
+\]
+
+\textbf{4. Valores.} O $k$ é comum às duas hipóteses, então o estimamos uma vez, por MLE na amostra $A\cup B$: $\hat k = 5.648$. No download, $\bar Y_A = 591.57$, $\bar Y_B = 737.49$ e $\bar Y = 655.58$~Mbps, o que dá
+\[
+W_{\mathrm{obs}} = 2(5.648)\big[325\ln(655.58/591.57) + 254\ln(655.58/737.49)\big] = 39.42 > 3.841,
+\]
+e rejeitamos $H_0$ (p-valor $3.4\times10^{-10}$). No upload, $W_{\mathrm{obs}} = 585.4$, e também rejeitamos $H_0$. Em todos os casos, o $W$ da fórmula coincide com $2(\ell_1-\ell_0)$ calculado diretamente (Tabela~\ref{tab:lrt}).
+
+\subsection{LRT Normal--Normal para RTT}
+\label{sec:lrt-normal}
+
+Modelo e hipóteses na Tabela~\ref{tab:hipoteses}.
+
+\textbf{1--2. Verossimilhanças sob $H_0$ e $H_1$.} Com $\sigma^2$ conhecida,
+\begin{align*}
+L_0(\mu) &= (2\pi\sigma^2)^{-n/2}\exp\Big[-\frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu)^2\Big],\\
+L_1(\mu_A,\mu_B) &= (2\pi\sigma^2)^{-n/2}\exp\Big[-\frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu_g)^2\Big].
+\end{align*}
+Em log, com $c = -\frac n2\ln(2\pi\sigma^2)$,
+\[
+\ell_0(\mu) = c - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu)^2,\quad \hat\mu = \bar Y;
+\qquad
+\ell_1(\mu_A,\mu_B) = c - \frac1{2\sigma^2}\sum_{g,i}(y_{gi}-\mu_g)^2,\quad \hat\mu_g = \bar Y_g.
+\]
+
+\textbf{3. Estatística.} Pela decomposição $\sum_i(y_{gi}-\bar Y)^2 = \sum_i(y_{gi}-\bar Y_g)^2 + n_g(\bar Y_g-\bar Y)^2$ e por $\bar Y_A-\bar Y = \frac{n_B}{n}(\bar Y_A-\bar Y_B)$ e $\bar Y_B-\bar Y = -\frac{n_A}{n}(\bar Y_A-\bar Y_B)$,
+\[
+W = -2\log\Lambda = \frac1{\sigma^2}\sum_g n_g(\bar Y_g-\bar Y)^2 = \frac1{\sigma^2}\,\frac{n_An_B}{n_A+n_B}(\bar Y_A-\bar Y_B)^2.
+\]
+
+\textbf{4. Valores.} Para $\sigma^2$ usamos o MLE sob $H_1$, a variância combinada dentro dos grupos: $\hat\sigma^2 = (325\cdot54.33+254\cdot2365.8)/579 = 1068.3$. No download, com $\bar Y_A = 13.428$ e $\bar Y_B = 30.788$~ms,
+\[
+W_{\mathrm{obs}} = \frac{1}{1068.3}\cdot\frac{325\cdot254}{579}\cdot(13.428-30.788)^2 = 40.22 > 3.841,
+\]
+e rejeitamos $H_0$ (p-valor $2.3\times10^{-10}$). No upload, $\hat\sigma^2 = 9.255$ e $W_{\mathrm{obs}} = 1635.4$, e também rejeitamos $H_0$.
+
+\begin{table}[htbp]\centering
+\tab{lrt}
+\caption{LRTs entre \cl{13} (A) e \cl{01} (B) contra o \sv{07}, com $\alpha = 0.05$ e $\chi^2_{1,0.95} = 3.841$. Throughput em Mbps, RTT em ms.}
+\label{tab:lrt}
+\end{table}
+
+% =====================================================================
+\section{Parte 2 -- Discussão e Conclusão}
+\label{sec:disc2}
+
+\textbf{Interpretação.}
+\begin{itemize}
+\item Os quatro testes rejeitam $H_0$.
+\item \textbf{Throughput}: as médias diferem como esperado pelos planos. O \cl{01} tem média de 737.5~Mbps no download e 846.6 no upload, contra 591.6 e 292.0 do \cl{13}.
+\item \textbf{RTT de upload}: média e mediana concordam (\cl{01} mais rápido).
+\item \textbf{RTT de download}: o teste diz que a média do \cl{01} (30.79~ms) é maior que a do \cl{13} (13.43~ms), embora sua mediana seja menor (5.46 contra 14.0~ms).
+ \begin{itemize}
+ \item A explicação é a mistura: os 202 testes ``normais'' do \cl{01} têm média de 6.79~ms e os 52 testes no modo distante, 124.02~ms.
+ \item Juntos, $(202\cdot6.79+52\cdot124.02)/254 = 30.79$~ms.
+ \item Sem os 52 testes, a média cairia para 6.79~ms, abaixo da do \cl{13}.
+ \end{itemize}
+\end{itemize}
+A rejeição é correta como afirmação sobre médias, mas a média é um resumo enganoso do RTT típico desse cliente.
+
+\textbf{Limitações.}
+\begin{enumerate}
+\item \textbf{Parâmetro comum violado}: os testes supõem $k$ comum (Gamma) e $\sigma^2$ comum (Normal). Contra o \sv{07}, porém, os $k$ individuais de download são 179.1 (\cl{13}) e 2.78 (\cl{01}), e as variâncias do RTT de download são 54.3 e 2365.8.
+\item \textbf{Sensibilidade a $k$}: como $W\propto k$, a escolha de $k$ muda o valor de $W$. Com os $k$ individuais, $W$ do download iria de 19.4 a 1250. A decisão, porém, não muda: todos ficam acima de 3.841.
+\item \textbf{Forma da distribuição}: a normalidade do RTT do \cl{01} é claramente violada (bimodal), e o throughput do \cl{13} não é Gamma (Seção~\ref{sec:mle}).
+\item \textbf{Independência}: os testes formam uma série temporal com padrão diário, não amostras IID.
+\item \textbf{Significância prática}: com $\approx$300 testes por grupo, diferenças pequenas já seriam significativas. A relevância deve ser julgada pelo tamanho do efeito (por exemplo, 146~Mbps de diferença na média de download), não pelo p-valor.
+\end{enumerate}
+
+% =====================================================================
+\section{Uso de Ferramentas de IA e Link para o Código}
+
+\textbf{Código:} \repo. Para reproduzir: \texttt{make test} (73 verificações), \texttt{make all-results} (tabelas, séries e figuras) e \texttt{make report} (este PDF).
+
+Usamos o Claude (Anthropic), pelo Claude Code, como assistente durante o trabalho. Todo o código gerado com ajuda da IA foi revisado pelo grupo.
+\begin{itemize}
+\item \textbf{Planejamento}: a IA leu o enunciado, listou os entregáveis de cada seção e propôs as decisões técnicas. Cada decisão foi registrada em \texttt{Docs/Decisoes.md} e aprovada ou ajustada pelo grupo antes da implementação. Exemplos: incluir a Parte 2, escolher o par de clientes, restringir ao \sv{07} e colocar esta seção no próprio relatório.
+\item \textbf{Código}: a IA escreveu a maior parte do código C++ (funções especiais, distribuições, MLE, Bayes conjugado, LRT, leitura dos dados e tabelas) e os scripts Python de figuras e de formatação de tabelas.
+\item \textbf{Verificação}: a IA escreveu testes unitários que conferem as funções especiais com valores conhecidos, recuperam parâmetros de dados sintéticos e comparam fórmulas fechadas com cálculos diretos (por exemplo, o $W$ do LRT pela fórmula coincide com $-2\log\Lambda$ pelas log-verossimilhanças).
+\item \textbf{Análise exploratória}: a IA levantou evidências que mudaram o plano inicial e as apresentou com estatísticas para o grupo decidir: sentinelas, RTT bimodal, teto de plano e sobredispersão da perda. Também mostrou que a premissa de homogeneidade do \sv{07} era só parcialmente verdadeira.
+\item \textbf{Redação}: a IA redigiu uma versão inicial deste relatório a partir dos resultados gerados pelo código; o texto foi revisado pelo grupo.
+\end{itemize}
+Não delegamos a escolha final dos modelos, do par de clientes e das priores, nem a interpretação dos resultados. As derivações dos LRTs foram conferidas à mão.
+
+% =====================================================================
+\appendix
+\section{Tabelas complementares}
+
+\begin{table}[htbp]\centering
+\tab{bayes_post_extra}
+\caption{Posterior da alternativa Lognormal (Normal--Normal em $\ln y$) e da perda com $n_t = 100$ e $10000$.}
+\end{table}
+
+\begin{table}[htbp]\centering
+\tab{bayes_pred_extra}
+\caption{Preditiva da alternativa Lognormal e da perda com $n_t = 100$ e $10000$.}
+\end{table}
+
+\end{document}

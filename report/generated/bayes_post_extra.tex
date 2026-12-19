@@ -1,0 +1,29 @@
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lllllrrrr}
+\toprule
+cliente & variável & modelo & prior & parâmetro & $\hat\theta_{\mathrm{MLE}}$ (treino) & $E[\theta\mid r]$ & $DP[\theta\mid r]$ & dif. (\%) \\
+\midrule
+client13 & RTT down & Lognormal & fraca & $\mu_{\ln}$ & 2.548 & 2.547 & 0.01768 & $-$0.0252 \\
+client13 & RTT down & Lognormal & informativa & $\mu_{\ln}$ & 2.548 & 2.474 & 0.01253 & $-$2.87 \\
+client13 & RTT up & Lognormal & fraca & $\mu_{\ln}$ & 2.715 & 2.711 & 0.004255 & $-$0.155 \\
+client13 & RTT up & Lognormal & informativa & $\mu_{\ln}$ & 2.715 & 2.236 & 0.003015 & $-$17.6 \\
+client13 & Thr. down & Lognormal & fraca & $\mu_{\ln}$ & 6.380 & 6.378 & 0.006588 & $-$0.0238 \\
+client13 & Thr. down & Lognormal & informativa & $\mu_{\ln}$ & 6.380 & 6.207 & 0.004669 & $-$2.71 \\
+client13 & Thr. up & Lognormal & fraca & $\mu_{\ln}$ & 5.670 & 5.670 & 0.006400 & 0.00195 \\
+client13 & Thr. up & Lognormal & informativa & $\mu_{\ln}$ & 5.670 & 5.682 & 0.004535 & 0.222 \\
+client13 & Perda ($n_t=100$) & Beta--Binomial & fraca & $p$ & 0.04767 & 0.04752 & 0.001409 & $-$0.313 \\
+client13 & Perda ($n_t=10000$) & Beta--Binomial & fraca & $p$ & 0.04805 & 0.04790 & 0.0001414 & $-$0.314 \\
+\midrule
+client01 & RTT down & Lognormal & fraca & $\mu_{\ln}$ & 2.502 & 2.502 & 0.09767 & $-$0.0202 \\
+client01 & RTT down & Lognormal & informativa & $\mu_{\ln}$ & 2.502 & 2.457 & 0.06926 & $-$1.80 \\
+client01 & RTT up & Lognormal & fraca & $\mu_{\ln}$ & 1.630 & 1.631 & 0.01326 & 0.0783 \\
+client01 & RTT up & Lognormal & informativa & $\mu_{\ln}$ & 1.630 & 1.744 & 0.009403 & 6.97 \\
+client01 & Thr. down & Lognormal & fraca & $\mu_{\ln}$ & 6.371 & 6.369 & 0.05973 & $-$0.0293 \\
+client01 & Thr. down & Lognormal & informativa & $\mu_{\ln}$ & 6.371 & 6.205 & 0.04236 & $-$2.61 \\
+client01 & Thr. up & Lognormal & fraca & $\mu_{\ln}$ & 6.727 & 6.721 & 0.01060 & $-$0.0927 \\
+client01 & Thr. up & Lognormal & informativa & $\mu_{\ln}$ & 6.727 & 6.172 & 0.007518 & $-$8.25 \\
+client01 & Perda ($n_t=100$) & Beta--Binomial & fraca & $p$ & 0.003503 & 0.003582 & 0.0004478 & 2.27 \\
+client01 & Perda ($n_t=10000$) & Beta--Binomial & fraca & $p$ & 0.003624 & 0.003703 & $4.553\times10^{-5}$ & 2.17 \\
+\bottomrule
+\end{tabular}

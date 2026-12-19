@@ -1,0 +1,31 @@
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llllrrrrrr}
+\toprule
+cliente & variável & modelo & prior & $E[Y_{\mathrm{novo}}\mid r]$ & $\mathrm{Var}[Y_{\mathrm{novo}}\mid r]$ & média teste & var. teste & IP 95\% & cobertura (\%) \\
+\midrule
+client13 & RTT down & Normal--Normal & fraca & 13.49 & 54.94 & 13.47 & 54.00 & [$-$1.039, 28.02] & 99.0 \\
+client13 & RTT down & Normal--Normal & informativa & 22.29 & 54.82 & 13.47 & 54.00 & [7.778, 36.80] & 98.0 \\
+client13 & RTT up & Normal--Normal & fraca & 15.10 & 1.415 & 16.03 & 47.41 & [12.77, 17.43] & 93.9 \\
+client13 & RTT up & Normal--Normal & informativa & 11.02 & 1.412 & 16.03 & 47.41 & [8.694, 13.35] & 0 \\
+client13 & Thr. down & Gama--Gama & fraca & 591.7 & 2252 & 591.3 & 866.7 & [502.3, 688.2] & 99.0 \\
+client13 & Thr. down & Gama--Gama & informativa & 588.3 & 2222 & 591.3 & 866.7 & [499.6, 684.2] & 99.0 \\
+client13 & Thr. up & Gama--Gama & fraca & 291.7 & 610.2 & 294.3 & 122.1 & [245.3, 342.1] & 99.0 \\
+client13 & Thr. up & Gama--Gama & informativa & 377.5 & 1020 & 294.3 & 122.1 & [317.6, 442.6] & 0 \\
+client13 & Perda ($n_t=1000$) & Beta--Binomial & uniforme & 48.05 & 45.94 & 49.51 & 170.3 & [35, 62] & 74.5 \\
+client13 & Perda ($n_t=1000$) & Beta--Binomial & fraca & 47.89 & 45.80 & 49.51 & 170.3 & [35, 62] & 74.5 \\
+client13 & Perda ($n_t=1000$) & Beta--Binomial & informativa & 30.84 & 29.96 & 49.51 & 170.3 & [21, 42] & 28.6 \\
+\midrule
+client01 & RTT down & Normal--Normal & fraca & 33.73 & 2686 & 23.97 & 1619 & [$-$67.85, 135.3] & 100 \\
+client01 & RTT down & Normal--Normal & informativa & 31.65 & 2679 & 23.97 & 1619 & [$-$69.79, 133.1] & 100 \\
+client01 & RTT up & Normal--Normal & fraca & 5.223 & 2.089 & 4.865 & 0.1516 & [2.390, 8.055] & 100 \\
+client01 & RTT up & Normal--Normal & informativa & 6.518 & 2.083 & 4.865 & 0.1516 & [3.690, 9.347] & 100 \\
+client01 & Thr. down & Gama--Gama & fraca & 722.2 & 207564 & 774.5 & 76688 & [121.6, 1851] & 97.4 \\
+client01 & Thr. down & Gama--Gama & informativa & 648.7 & 166803 & 774.5 & 76688 & [109.4, 1660] & 97.4 \\
+client01 & Thr. up & Gama--Gama & fraca & 839.9 & 12271 & 856.8 & 5163 & [637.0, 1071] & 98.7 \\
+client01 & Thr. up & Gama--Gama & informativa & 631.2 & 6912 & 856.8 & 5163 & [478.9, 804.3] & 19.5 \\
+client01 & Perda ($n_t=1000$) & Beta--Binomial & uniforme & 3.644 & 3.651 & 2.753 & 109.2 & [0, 8] & 92.2 \\
+client01 & Perda ($n_t=1000$) & Beta--Binomial & fraca & 3.717 & 3.724 & 2.753 & 109.2 & [1, 8] & 19.5 \\
+client01 & Perda ($n_t=1000$) & Beta--Binomial & informativa & 10.64 & 10.55 & 2.753 & 109.2 & [5, 17] & 14.3 \\
+\bottomrule
+\end{tabular}
